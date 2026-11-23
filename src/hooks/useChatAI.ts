@@ -7,7 +7,7 @@ import {
 } from 'ai';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEditorStore } from '@/stores/editor.store';
-import { workflowService, type Workflow } from '@/services/workflow.service';
+import { workflowService } from '@/services/workflow.service';
 import { chatService } from '@/services/chat.service';
 import { agentService, type Agent, type ProvanceAction } from '@/services/agent.service';
 import { env } from '@/utils/env.utils';
@@ -29,7 +29,7 @@ type ProvanceTools = {
 	};
 	get_workflow: {
 		input: { workflowId: string; show: boolean };
-		output: Workflow | { error: string };
+		output: { id: string } | { error: string };
 	};
 	list_workflows: {
 		input: { show: boolean };
@@ -37,7 +37,7 @@ type ProvanceTools = {
 	};
 	create_workflow: {
 		input: { name: string };
-		output: Workflow;
+		output: { id: string; name: string };
 	};
 	add_node: {
 		input: { workflowId: string; agentId: string; actionKey: string };
@@ -226,12 +226,6 @@ export function useChatAI({
 			async onFinish({ message }) {
 				for (const p of message.parts) {
 					if (p.type === 'tool-create_workflow' && p.state === 'output-available') {
-						// Only init if canvas hasn't been loaded yet — add_node onToolCall may have already
-						// initialized and populated the canvas for this workflow. Calling initCanvas here
-						// with the creation-time empty workflow would wipe those nodes.
-						if (useEditorStore.getState().workflowId !== p.output.id) {
-							initCanvas(p.output);
-						}
 						await chatService.addOutput(chatId, { type: 'workflow', id: p.output.id });
 					}
 				}
