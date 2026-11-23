@@ -21,6 +21,7 @@
 		"@radix-ui/react-slot": "^1.2.4",
 		"@tailwindcss/vite": "^4.1.11",
 		"@tanstack/react-query": "^5.90.12",
+		"@textea/json-viewer": "^4.0.1",
 		"@types/react-syntax-highlighter": "^15.5.13",
 		"@xyflow/react": "^12.12.0",
 		"ai": "^7.0.154",

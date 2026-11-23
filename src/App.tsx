@@ -10,6 +10,7 @@ import CredentialsPage from './pages/app/CredentialsPage';
 import NewChatPage from './pages/app/NewChatPage';
 import ChatPage from './pages/app/ChatPage';
 import WorkflowEditorPage from './pages/app/WorkflowEditorPage';
+import BrandingPage from './pages/BrandingPage';
 import DocsLayout from './layouts/DocsLayout';
 import DocSlugPage from './pages/docs/DocSlugPage';
 import { Toaster } from 'react-hot-toast';
@@ -40,6 +41,10 @@ const router = createBrowserRouter([
 			{ path: 'chat/:id', element: <ChatPage />, loader: chatLoader },
 			{ path: 'workflows/:id', element: <WorkflowEditorPage />, loader: workflowEditorLoader },
 		],
+	},
+	{
+		path: '/branding',
+		element: <BrandingPage />,
 	},
 	{
 		path: '/docs',

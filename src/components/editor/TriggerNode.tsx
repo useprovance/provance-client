@@ -17,7 +17,7 @@ export function TriggerNode({ data, selected }: NodeProps<Node<WorkflowNode>>) {
          >
             <Handle
                type="source"
-               position={Position.Right}
+               position={Position.Bottom}
                className="!w-4 !h-4 !bg-[hsl(0,0%,17%)] !border !border-[oklch(0.5_0_0)] !rounded-full !transition-[transform,background,border-width] !duration-200 hover:!scale-150 hover:!border-[1.5px] hover:!border-[oklch(88.53%_0_89.88)] hover:!bg-[hsl(0,0%,38%)]"
                style={{ zIndex: 10 }}
             />
@@ -31,11 +31,10 @@ export function TriggerNode({ data, selected }: NodeProps<Node<WorkflowNode>>) {
          <p
             className="absolute text-[1rem] font-medium text-white text-center leading-[1.25] pointer-events-none overflow-hidden"
             style={{
-               top: "100%",
-               marginTop: 8,
+               top: BOX_SIZE + 10,
                left: "50%",
                transform: "translateX(-50%)",
-               minWidth: BOX_SIZE * 2,
+               width: BOX_SIZE * 2,
                display: "-webkit-box",
                WebkitBoxOrient: "vertical",
                WebkitLineClamp: 2,

@@ -66,12 +66,12 @@ export function AgentNode({ id, data, selected }: NodeProps<Node<WorkflowNode>>)
 
             <Handle
                type="target"
-               position={Position.Left}
+               position={Position.Top}
                className="!w-4 !h-4 !bg-[hsl(0,0%,17%)] !border !border-[oklch(0.5_0_0)] !rounded-full !transition-[transform,background,border-width] !duration-200 hover:!scale-150 hover:!border-[1.5px] hover:!border-[oklch(88.53%_0_89.88)] hover:!bg-[hsl(0,0%,38%)]"
             />
             <Handle
                type="source"
-               position={Position.Right}
+               position={Position.Bottom}
                className="!w-4 !h-4 !bg-[hsl(0,0%,17%)] !border !border-[oklch(0.5_0_0)] !rounded-full !transition-[transform,background,border-width] !duration-200 hover:!scale-150 hover:!border-[1.5px] hover:!border-[oklch(88.53%_0_89.88)] hover:!bg-[hsl(0,0%,38%)] !z-20"
             />
 
@@ -112,39 +112,40 @@ export function AgentNode({ id, data, selected }: NodeProps<Node<WorkflowNode>>)
             )}
          </div>
 
-         {/* Label + action subtitle */}
+         {/* Label card + plus button — one connected column */}
          <div
-            className="absolute pointer-events-none text-center"
-            style={{ top: "100%", marginTop: 8, left: "50%", transform: "translateX(-50%)", minWidth: BOX_SIZE * 2 }}
+            className="absolute flex flex-col items-center"
+            style={{ top: BOX_SIZE, left: "50%", transform: "translateX(-50%)" }}
          >
-            <p
-               className="text-[1rem] font-medium text-white text-center leading-[1.25] overflow-hidden"
-               style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" }}
+            <div className="w-[2px] h-[10px] bg-[oklch(42%_0_0)]" />
+            <div
+               className="px-5 py-1.5 rounded-sm border border-white/10 bg-[hsl(0,0%,13%)] text-center pointer-events-none overflow-hidden"
+               style={{ minWidth: 140, maxWidth: 220 }}
             >
-               {data.label ?? data.nodeId}
-            </p>
-            {data.action?.label && (
-               <p className="text-[0.8125rem] font-normal text-white/45 text-center leading-[1.25] whitespace-nowrap overflow-hidden text-ellipsis mt-0.5">
-                  {data.action.label}
+               <p
+                  className="text-[0.8125rem] font-medium text-white leading-[1.25] overflow-hidden"
+                  style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" }}
+               >
+                  {data.label ?? data.nodeId}
                </p>
+               {data.action?.label && (
+                  <p className="text-[0.75rem] text-white/45 leading-[1.25] whitespace-nowrap overflow-hidden text-ellipsis mt-0.5">
+                     {data.action.label}
+                  </p>
+               )}
+            </div>
+            {!hasOutgoing && (
+               <>
+                  <div className="w-[2px] h-[36px] bg-[oklch(42%_0_0)]" />
+                  <button
+                     onClick={() => openModal(id)}
+                     className="nodrag w-6 h-6 rounded-[4px] bg-[hsl(0,0%,17%)] text-[oklch(90.67%_0_89.88)] hover:bg-[oklch(31.71%_0_89.88)] hover:text-[oklch(95.51%_0_89.88)] transition-colors cursor-pointer inline-flex items-center justify-center shrink-0"
+                  >
+                     <Plus size={12} strokeWidth={3} />
+                  </button>
+               </>
             )}
          </div>
-
-         {/* Plus button — line + square button, only when no outgoing edge */}
-         {!hasOutgoing && (
-            <div
-               className="nodrag absolute flex items-center"
-               style={{ top: BOX_SIZE / 2, left: BOX_SIZE + 4, transform: "translateY(-50%)", zIndex: 0 }}
-            >
-               <div className="w-[60px] h-[2px] bg-[oklch(42%_0_0)]" />
-               <button
-                  onClick={() => openModal(id)}
-                  className="w-6 h-6 rounded-[4px] bg-[hsl(0,0%,17%)] text-[oklch(90.67%_0_89.88)] hover:bg-[oklch(31.71%_0_89.88)] hover:text-[oklch(95.51%_0_89.88)] transition-colors cursor-pointer inline-flex items-center justify-center shrink-0"
-               >
-                  <Plus size={12} strokeWidth={3} />
-               </button>
-            </div>
-         )}
       </div>
    );
 }

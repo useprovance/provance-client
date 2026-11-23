@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitBranch, Bot, Wallet, KeyRound, Bell, Search, LogOut, CircleUser, Settings2, SquarePen, MessageCircle } from "lucide-react";
-import { chatService } from "@/services/chat.service";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { GitBranch, Bot, Wallet, KeyRound, Bell, Search, LogOut, CircleUser, Settings2, SquarePen, MessageCircle, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { chatService, type Chat } from "@/services/chat.service";
 import { cn } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import ProvanceLogo from "@/components/shared/ProvanceLogo";
@@ -12,6 +13,8 @@ import {
    DropdownMenuSeparator,
    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { FormInput } from "@/components/ui/form-input";
 
 const NAV = [
    { label: "Workflows", icon: GitBranch, to: "/app" },
@@ -35,6 +38,110 @@ function NavItem({ label, icon: Icon, to, active }: { label: string; icon: React
             {label}
          </span>
       </Link>
+   );
+}
+
+function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
+   const queryClient = useQueryClient();
+   const navigate = useNavigate();
+   const [renameOpen, setRenameOpen] = useState(false);
+   const [renameValue, setRenameValue] = useState(chat.title);
+
+   const rename = useMutation({
+      mutationFn: (title: string) => chatService.rename(chat.id, title),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["chats"] }),
+   });
+
+   const remove = useMutation({
+      mutationFn: () => chatService.remove(chat.id),
+      onSuccess: () => {
+         queryClient.invalidateQueries({ queryKey: ["chats"] });
+         if (active) navigate("/app/chat");
+      },
+   });
+
+   return (
+      <>
+         <div className={cn("group/item flex items-center w-full rounded-md transition-colors", active ? "bg-white/10 text-white" : "text-white/85 hover:bg-white/8 hover:text-white")}>
+            <Link to={`/app/chat/${chat.id}`} className="flex items-center flex-1 min-w-0 py-2">
+               <span className="w-12 shrink-0 flex items-center justify-center">
+                  <MessageCircle size={20} strokeWidth={1.5} />
+               </span>
+               <span className="text-[14px] font-medium whitespace-nowrap truncate max-w-[100px]">
+                  {chat.title}
+               </span>
+            </Link>
+
+            <DropdownMenu>
+               <DropdownMenuTrigger asChild>
+                  <button
+                     className="mr-2 w-6 h-6 shrink-0 flex items-center justify-center rounded opacity-0 group-hover/item:opacity-100 hover:bg-white/10 transition-all cursor-pointer"
+                     onClick={e => e.preventDefault()}
+                  >
+                     <MoreHorizontal size={14} strokeWidth={2} className="text-white/70" />
+                  </button>
+               </DropdownMenuTrigger>
+               <DropdownMenuContent side="right" align="start" className="w-44 bg-[#1a1a1a] border border-white/10 p-1 shadow-2xl">
+                  <DropdownMenuItem
+                     onSelect={() => { setRenameValue(chat.title); setRenameOpen(true); }}
+                     className="cursor-pointer px-3 py-2 text-[13px] text-white focus:text-white focus:bg-white/8 gap-3 [&_svg]:!size-[14px]"
+                  >
+                     <Pencil strokeWidth={1.5} />
+                     Rename
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-white/10" />
+                  <DropdownMenuItem
+                     onSelect={() => remove.mutate()}
+                     className="cursor-pointer px-3 py-2 text-[13px] text-red-400 focus:text-red-400 focus:bg-red-400/8 gap-3 [&_svg]:!size-[14px]"
+                  >
+                     <Trash2 strokeWidth={1.5} />
+                     Delete
+                  </DropdownMenuItem>
+               </DropdownMenuContent>
+            </DropdownMenu>
+         </div>
+
+         <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+            <DialogContent
+               aria-describedby={undefined}
+               className="bg-[#141414] border border-white/10 p-0 gap-0 flex flex-col sm:max-w-[420px] [&>button]:hidden"
+            >
+               <DialogTitle className="sr-only">Rename chat</DialogTitle>
+               <div className="flex items-center justify-between px-6 py-4 border-b border-white/8">
+                  <p className="text-[15px] font-semibold text-white font-manrope">Rename chat</p>
+                  <button
+                     onClick={() => setRenameOpen(false)}
+                     className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                     <X size={14} strokeWidth={2} className="text-white/70" />
+                  </button>
+               </div>
+               <div className="px-6 py-6">
+                  <FormInput label="Chat name" value={renameValue} onChange={setRenameValue} placeholder="Enter a new name" />
+               </div>
+               <div className="px-6 py-4 border-t border-white/8 flex items-center justify-between">
+                  <button
+                     onClick={() => setRenameOpen(false)}
+                     className="text-[13px] text-white/40 hover:text-white transition-colors cursor-pointer"
+                  >
+                     Cancel
+                  </button>
+                  <button
+                     onClick={() => {
+                        const trimmed = renameValue.trim();
+                        if (trimmed && trimmed !== chat.title) rename.mutate(trimmed);
+                        setRenameOpen(false);
+                     }}
+                     disabled={!renameValue.trim()}
+                     className="flex items-center gap-2 bg-sand hover:bg-sand-light text-ink-dark text-[12px] font-bold px-6 py-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                     style={{ clipPath: 'polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)' }}
+                  >
+                     Save
+                  </button>
+               </div>
+            </DialogContent>
+         </Dialog>
+      </>
    );
 }
 
@@ -70,6 +177,7 @@ export default function AppSidebar() {
             <ProvanceLogo className="text-white shrink-0" style={{ height: '22px', width: '44px' }} />
          </Link>
 
+
          <div className="h-px bg-white/8" />
 
          {/* Search */}
@@ -100,7 +208,6 @@ export default function AppSidebar() {
             </Link>
          </div>
 
-         <div className="h-px bg-white/8 mb-1" />
 
          {/* Nav */}
          <nav className="flex-1 flex flex-col gap-0.5 overflow-hidden px-2 pt-1">
@@ -121,23 +228,7 @@ export default function AppSidebar() {
                      </span>
                   </div>
                   {chats.map(chat => (
-                     <Link
-                        key={chat.id}
-                        to={`/app/chat/${chat.id}`}
-                        className={cn(
-                           "flex items-center w-full py-2 rounded-md transition-colors",
-                           pathname === `/app/chat/${chat.id}`
-                              ? "bg-white/10 text-white"
-                              : "text-white/85 hover:bg-white/8 hover:text-white"
-                        )}
-                     >
-                        <span className="w-12 shrink-0 flex items-center justify-center">
-                           <MessageCircle size={20} strokeWidth={1.5} />
-                        </span>
-                        <span className="text-[14px] font-medium whitespace-nowrap pr-3 truncate max-w-[140px]">
-                           {chat.title}
-                        </span>
-                     </Link>
+                     <ChatItem key={chat.id} chat={chat} active={pathname === `/app/chat/${chat.id}`} />
                   ))}
                </div>
             )}

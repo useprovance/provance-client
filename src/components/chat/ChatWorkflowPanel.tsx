@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, MiniMap } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { X, ArrowLeft } from 'lucide-react';
+import { X, Maximize2, Minimize2, AlertCircle } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { AgentNode } from '@/components/editor/AgentNode';
 import { TriggerNode } from '@/components/editor/TriggerNode';
 import { EditorEdge } from '@/components/editor/EditorEdge';
 import { AddAgentModal } from '@/components/editor/AddAgentModal';
 import { NodeConfigSheet } from '@/components/editor/NodeConfigSheet';
-import { EditorBottomPanel } from '@/components/editor/EditorBottomPanel';
 import { EmptyCanvasNode } from '@/components/editor/EmptyCanvasNode';
 import { useEditorStore } from '@/stores/editor.store';
 import { withChoiceSync } from '@/utils/editor.utils';
@@ -19,15 +18,15 @@ const edgeTypes = { provance: EditorEdge };
 
 interface ChatWorkflowPanelProps {
 	workflowId: string;
-	onBack: () => void;
 	onClose: () => void;
 }
 
 const MIN_WIDTH = 400;
 
-export function ChatWorkflowPanel({ workflowId, onBack, onClose }: ChatWorkflowPanelProps) {
+export function ChatWorkflowPanel({ workflowId, onClose }: ChatWorkflowPanelProps) {
 	const { nodes, edges, onNodesChange, onEdgesChange, onConnect, initCanvas, setViewport } = useEditorStore();
 	const [minimapVisible, setMinimapVisible] = useState(false);
+	const [maximized, setMaximized] = useState(false);
 	const minimapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [width, setWidth] = useState(() => window.innerWidth * 0.3);
 	const dragStartX = useRef<number | null>(null);
@@ -55,10 +54,11 @@ export function ChatWorkflowPanel({ workflowId, onBack, onClose }: ChatWorkflowP
 		[width]
 	);
 
-	const { data: workflow } = useQuery({
+	const { data: workflow, isError: workflowNotFound } = useQuery({
 		queryKey: ['workflow', workflowId],
 		queryFn: () => workflowService.getById(workflowId),
 		staleTime: 30_000,
+		retry: 0,
 	});
 
 	useEffect(() => {
@@ -70,26 +70,36 @@ export function ChatWorkflowPanel({ workflowId, onBack, onClose }: ChatWorkflowP
 		: { x: 0, y: 0, zoom: 1 };
 
 	return (
-		<div className="relative flex flex-col border-l border-white/8 bg-[#141414] h-full" style={{ width }}>
-			<div
-				onMouseDown={onDragMouseDown}
-				className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize z-10 hover:bg-blue-500/60 transition-colors"
-			/>
+		<div className={maximized ? 'fixed inset-0 z-50 flex flex-col bg-[#141414]' : 'relative flex flex-col border-l border-white/8 bg-[#141414] h-full'} style={maximized ? undefined : { width }}>
+			{!maximized && (
+				<div
+					onMouseDown={onDragMouseDown}
+					className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize z-10 hover:bg-blue-500/60 transition-colors"
+				/>
+			)}
 			{/* Header */}
-			<div className="flex items-center gap-2 px-4 h-12 shrink-0 border-b border-white/8">
-				<button
-					onClick={onBack}
-					className="w-7 h-7 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-				>
-					<ArrowLeft size={13} strokeWidth={2} className="text-white/60" />
-				</button>
-				<p className="text-[13px] font-medium text-white flex-1 truncate">{workflow?.name ?? 'Workflow'}</p>
-				<button
-					onClick={onClose}
-					className="w-7 h-7 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-				>
-					<X size={13} strokeWidth={2} className="text-white/60" />
-				</button>
+			<div className="flex items-center h-12 shrink-0 border-b border-white/8 bg-[#111] justify-between">
+				<div className="flex items-center gap-2 px-4 flex-1 min-w-0">
+					<span className="text-[13px] text-white/80 font-medium font-manrope truncate">{workflow?.name ?? 'Workflow'}</span>
+				</div>
+				<div className="flex items-center gap-1 px-3 shrink-0">
+					<button
+						onClick={() => setMaximized(v => !v)}
+						className="h-8 w-8 flex items-center justify-center hover:bg-white/8 rounded transition-colors cursor-pointer"
+						title={maximized ? 'Minimize' : 'Maximize'}
+					>
+						{maximized
+							? <Minimize2 size={20} strokeWidth={2} className="text-white/70" />
+							: <Maximize2 size={20} strokeWidth={2} className="text-white/70" />
+						}
+					</button>
+					<button
+						onClick={onClose}
+						className="h-8 w-8 flex items-center justify-center hover:bg-white/8 rounded transition-colors cursor-pointer"
+					>
+						<X size={20} strokeWidth={2} className="text-white/70" />
+					</button>
+				</div>
 			</div>
 
 			{/* Canvas + logs */}
@@ -145,6 +155,11 @@ export function ChatWorkflowPanel({ workflowId, onBack, onClose }: ChatWorkflowP
 								}}
 							/>
 						</ReactFlow>
+					) : workflowNotFound ? (
+						<div className="flex flex-col items-center justify-center h-full gap-3">
+							<AlertCircle size={20} strokeWidth={1.5} className="text-white/20" />
+							<p className="text-[13px] text-white/30">Workflow not found</p>
+						</div>
 					) : (
 						<div className="flex items-center justify-center h-full">
 							<p className="text-[12px] text-white/30">Loading...</p>
@@ -153,7 +168,6 @@ export function ChatWorkflowPanel({ workflowId, onBack, onClose }: ChatWorkflowP
 					<AddAgentModal />
 					<NodeConfigSheet />
 				</div>
-				<EditorBottomPanel />
 			</div>
 		</div>
 	);

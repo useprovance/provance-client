@@ -14,6 +14,11 @@ import { useParams, useNavigate } from 'react-router';
 import { chatService, type Chat } from '@/services/chat.service';
 import { MarkdownMessage } from '@/components/chat/MarkdownMessage';
 import { WorkflowCard } from '@/components/chat/WorkflowCard';
+import { AgentListCard } from '@/components/chat/AgentListCard';
+import { AgentDetailCard } from '@/components/chat/AgentDetailCard';
+import { WorkflowListCard } from '@/components/chat/WorkflowListCard';
+import { GetWorkflowCard } from '@/components/chat/GetWorkflowCard';
+import { WorkflowRunCard } from '@/components/chat/WorkflowRunCard';
 import { ChatOutputPanel } from '@/components/chat/ChatOutputPanel';
 import { ChatWorkflowPanel } from '@/components/chat/ChatWorkflowPanel';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -65,6 +70,10 @@ export default function ChatPage() {
 	const { messages, sendMessage, status } = useChatAI({
 		chatId: chatId!,
 		initialMessages: savedMessages,
+		onWorkflowRun: (workflowId) => {
+			setSelectedWorkflowId(workflowId);
+			setWorkflowsOpen(true);
+		},
 	});
 
 	useEffect(() => {
@@ -157,7 +166,6 @@ export default function ChatPage() {
 			{workflowsOpen && selectedWorkflowId && (
 				<ChatWorkflowPanel
 					workflowId={selectedWorkflowId}
-					onBack={() => setSelectedWorkflowId(null)}
 					onClose={() => { setWorkflowsOpen(false); setSelectedWorkflowId(null); }}
 				/>
 			)}
@@ -231,17 +239,33 @@ function MessageList({
 						</div>
 					);
 				}
-				const hasContent = msg.parts.some(p => p.type === 'text' || p.type === 'data-workflow');
+				const hasContent = msg.parts.some(p =>
+					p.type === 'text' || p.type === 'data-workflow' || p.type.startsWith('tool-')
+				);
 				if (!hasContent) return null;
+
 				return (
-					<div key={msg.id} className="flex justify-start">
-						<div className="max-w-[90%]">
+					<div key={msg.id} className="flex flex-col gap-3 w-full">
+						<div className="max-w-[96%] flex flex-col gap-3">
 							{msg.parts.map((p, i) => {
 								if (p.type === 'text' && p.text) return <MarkdownMessage key={i} content={p.text} />;
 								if (p.type === 'data-workflow') return <WorkflowCard key={i} id={p.data.id} name={p.data.name} onOpen={onOpenWorkflow} />;
+								if (p.type === 'tool-list_agents' && p.input?.show) return <AgentListCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} />;
+								if (p.type === 'tool-list_workflows' && p.input?.show) return <WorkflowListCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} onOpen={onOpenWorkflow} />;
+								if (p.type === 'tool-get_workflow' && p.input?.show) return <GetWorkflowCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} onOpen={onOpenWorkflow} />;
+								if (p.type === 'tool-get_agent' && p.input?.show) return <AgentDetailCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} />;
 								return null;
 							})}
 						</div>
+						{msg.parts.map((p, i) =>
+							p.type === 'tool-run_workflow' && p.input?.workflowId
+								? <WorkflowRunCard
+										key={i}
+										workflowId={p.input.workflowId}
+										runId={p.state === 'output-available' ? (p.output.runId || undefined) : undefined}
+									/>
+								: null
+						)}
 					</div>
 				);
 			})}

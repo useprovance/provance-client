@@ -7,17 +7,37 @@ import {
 } from 'ai';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEditorStore } from '@/stores/editor.store';
-import { workflowService } from '@/services/workflow.service';
+import { workflowService, type Workflow } from '@/services/workflow.service';
 import { chatService } from '@/services/chat.service';
-import { agentService, type ProvanceAction } from '@/services/agent.service';
+import { agentService, type Agent, type ProvanceAction } from '@/services/agent.service';
 import { env } from '@/utils/env.utils';
 
 const BASE = env.VITE_API_URL;
 
 type ProvanceTools = {
+	get_agent: {
+		input: { agentId: string; show: boolean };
+		output: { id: string; name: string; description: string; image_url: string; actions: (ProvanceAction & { key: string })[] } | { error: string };
+	};
+	list_agents: {
+		input: { show: boolean };
+		output: Pick<Agent, 'id' | 'name' | 'description' | 'image_url'>[];
+	};
+	search_agents: {
+		input: { query: string };
+		output: { id: string; name: string; image_url: string | null; actionKey: string; content: string }[];
+	};
+	get_workflow: {
+		input: { workflowId: string; show: boolean };
+		output: Workflow | { error: string };
+	};
+	list_workflows: {
+		input: { show: boolean };
+		output: { id: string; name: string; updated_at: string; nodes: { image_url: string; label: string }[] }[];
+	};
 	create_workflow: {
 		input: { name: string };
-		output: { id: string; name: string };
+		output: Workflow;
 	};
 	add_node: {
 		input: { workflowId: string; agentId: string; actionKey: string };
@@ -48,7 +68,7 @@ type ProvanceTools = {
 	};
 	run_workflow: {
 		input: { workflowId: string; reason: string };
-		output: string;
+		output: { runId: string; status: 'success' | 'error'; steps: { label: string; status: string; error?: string }[] };
 	};
 };
 
@@ -56,14 +76,20 @@ type ProvanceDataParts = {
 	workflow: { id: string; name: string };
 };
 
-export type ProvanceMessage = UIMessage<unknown, ProvanceDataParts, ProvanceTools>;
+export type ProvanceMessage = UIMessage<
+	unknown,
+	ProvanceDataParts,
+	ProvanceTools
+>;
 
 export function useChatAI({
 	chatId,
 	initialMessages,
+	onWorkflowRun,
 }: {
 	chatId: string;
 	initialMessages?: UIMessage[];
+	onWorkflowRun?: (workflowId: string) => void;
 }) {
 	const queryClient = useQueryClient();
 	const messagesRef = useRef<ProvanceMessage[]>([]);
@@ -76,6 +102,13 @@ export function useChatAI({
 	const removeNode = useEditorStore(s => s.removeNode);
 	const triggerRun = useEditorStore(s => s.triggerRun);
 
+	const ensureCanvas = async (workflowId: string) => {
+		if (useEditorStore.getState().workflowId !== workflowId) {
+			const workflow = await workflowService.getById(workflowId);
+			initCanvas(workflow);
+		}
+	};
+
 	const { messages, sendMessage, addToolOutput, status, setMessages } =
 		useChat<ProvanceMessage>({
 			id: chatId,
@@ -83,109 +116,137 @@ export function useChatAI({
 			transport: new DefaultChatTransport({
 				api: `${BASE}/ai/chat`,
 				credentials: 'include',
-				body: { chatId },
+				body: () => {
+					const { nodes, edges } = useEditorStore.getState();
+					return {
+						chatId,
+						canvas: nodes.length ? {
+							nodes: nodes.map(n => ({ ...n.data, position: n.position })),
+							edges: edges.map(e => ({ source: e.source, target: e.target })),
+						} : undefined,
+					};
+				},
 			}),
 			sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
 			async onToolCall({ toolCall }) {
 				if (toolCall.dynamic) return;
-				if (toolCall.toolName === 'create_workflow') {
-					const workflow = await workflowService.create({
-						name: toolCall.input.name,
-					});
-					await chatService.addOutput(chatId, {
-						type: 'workflow',
-						id: workflow.id,
-					});
-					initCanvas(workflow);
-					setMessages(prev => {
-						const last = prev[prev.length - 1];
-						if (!last) return prev;
-						return [
-							...prev.slice(0, -1),
-							{ ...last, parts: [...last.parts, { type: 'data-workflow' as const, data: { id: workflow.id, name: workflow.name } }] },
-						];
-					});
+				try {
+					if (toolCall.toolName === 'add_node') {
+						await ensureCanvas(toolCall.input.workflowId);
+						const agent = await agentService.getById(toolCall.input.agentId);
+						const action = agent.services[toolCall.input.actionKey] as ProvanceAction;
+						const nodeId = addAgentNode(
+							{
+								agentId: agent.id,
+								label: agent.name,
+								image_url: agent.image_url,
+							},
+							{
+								key: toolCall.input.actionKey,
+								label: action.name,
+								endpoint: action.endpoint,
+								x402: !!action.x402,
+							}
+						);
+						addToolOutput({
+							tool: 'add_node',
+							toolCallId: toolCall.toolCallId,
+							output: nodeId,
+						});
+					} else if (toolCall.toolName === 'connect_nodes') {
+						await ensureCanvas(toolCall.input.workflowId);
+						onConnect({
+							source: toolCall.input.sourceId,
+							target: toolCall.input.targetId,
+							sourceHandle: null,
+							targetHandle: null,
+						});
+						addToolOutput({
+							tool: 'connect_nodes',
+							toolCallId: toolCall.toolCallId,
+							output: 'done',
+						});
+					} else if (toolCall.toolName === 'disconnect_nodes') {
+						await ensureCanvas(toolCall.input.workflowId);
+						const edge = useEditorStore
+							.getState()
+							.edges.find(
+								e =>
+									e.source === toolCall.input.sourceId &&
+									e.target === toolCall.input.targetId
+							);
+						if (edge) onEdgesChange([{ type: 'remove', id: edge.id }]);
+						addToolOutput({
+							tool: 'disconnect_nodes',
+							toolCallId: toolCall.toolCallId,
+							output: edge ? 'done' : 'edge not found',
+						});
+					} else if (toolCall.toolName === 'configure_node') {
+						await ensureCanvas(toolCall.input.workflowId);
+						updateNodeConfig(
+							toolCall.input.nodeId,
+							toolCall.input.config
+						);
+						addToolOutput({
+							tool: 'configure_node',
+							toolCallId: toolCall.toolCallId,
+							output: 'done',
+						});
+					} else if (toolCall.toolName === 'remove_node') {
+						await ensureCanvas(toolCall.input.workflowId);
+						removeNode(toolCall.input.nodeId);
+						addToolOutput({
+							tool: 'remove_node',
+							toolCallId: toolCall.toolCallId,
+							output: 'done',
+						});
+					} else if (toolCall.toolName === 'run_workflow') {
+						await ensureCanvas(toolCall.input.workflowId);
+						onWorkflowRun?.(toolCall.input.workflowId);
+						const run = await triggerRun();
+						addToolOutput({
+							tool: 'run_workflow',
+							toolCallId: toolCall.toolCallId,
+							output: {
+								runId: run?.id ?? '',
+								status: (run?.status === 'success' ? 'success' : 'error') as 'success' | 'error',
+								steps: (run?.nodeResults ?? []).map(r => ({
+									label: r.label,
+									status: r.status,
+									...(r.error ? { error: r.error } : {}),
+								})),
+							},
+						});
+					}
+				} catch (err) {
+					console.error('[onToolCall] error in', toolCall.toolName, err);
 					addToolOutput({
-						tool: 'create_workflow',
+						tool: toolCall.toolName as keyof ProvanceTools,
 						toolCallId: toolCall.toolCallId,
-						output: { id: workflow.id, name: workflow.name },
-					});
-				} else if (toolCall.toolName === 'add_node') {
-					const agent = await agentService.getById(toolCall.input.agentId);
-					const action = agent.services[
-						toolCall.input.actionKey
-					] as ProvanceAction;
-					const nodeId = addAgentNode(
-						{
-							agentId: agent.id,
-							label: agent.name,
-							image_url: agent.image_url,
-						},
-						{
-							key: toolCall.input.actionKey,
-							label: action.name,
-							endpoint: action.endpoint,
-							x402: !!action.x402,
-						}
-					);
-					addToolOutput({
-						tool: 'add_node',
-						toolCallId: toolCall.toolCallId,
-						output: nodeId,
-					});
-				} else if (toolCall.toolName === 'connect_nodes') {
-					onConnect({
-						source: toolCall.input.sourceId,
-						target: toolCall.input.targetId,
-						sourceHandle: null,
-						targetHandle: null,
-					});
-					addToolOutput({
-						tool: 'connect_nodes',
-						toolCallId: toolCall.toolCallId,
-						output: 'done',
-					});
-				} else if (toolCall.toolName === 'disconnect_nodes') {
-					const edge = useEditorStore.getState().edges.find(
-						e => e.source === toolCall.input.sourceId && e.target === toolCall.input.targetId
-					);
-					if (edge) onEdgesChange([{ type: 'remove', id: edge.id }]);
-					addToolOutput({
-						tool: 'disconnect_nodes',
-						toolCallId: toolCall.toolCallId,
-						output: edge ? 'done' : 'edge not found',
-					});
-				} else if (toolCall.toolName === 'configure_node') {
-					updateNodeConfig(toolCall.input.nodeId, toolCall.input.config);
-					addToolOutput({
-						tool: 'configure_node',
-						toolCallId: toolCall.toolCallId,
-						output: 'done',
-					});
-				} else if (toolCall.toolName === 'remove_node') {
-					removeNode(toolCall.input.nodeId);
-					addToolOutput({
-						tool: 'remove_node',
-						toolCallId: toolCall.toolCallId,
-						output: 'done',
-					});
-				} else if (toolCall.toolName === 'run_workflow') {
-					await triggerRun();
-					addToolOutput({
-						tool: 'run_workflow',
-						toolCallId: toolCall.toolCallId,
-						output: 'done',
+						output: `error: ${err instanceof Error ? err.message : String(err)}`,
 					});
 				}
 			},
 			async onFinish({ message }) {
-					const all = messagesRef.current.some(m => m.id === message.id)
-						? messagesRef.current
-						: [...messagesRef.current, message];
-					await chatService.saveMessages(chatId, all);
-					await queryClient.invalidateQueries({ queryKey: ['chats'] });
-					await queryClient.invalidateQueries({ queryKey: ['chat-messages', chatId] });
-				},
+				for (const p of message.parts) {
+					if (p.type === 'tool-create_workflow' && p.state === 'output-available') {
+						// Only init if canvas hasn't been loaded yet — add_node onToolCall may have already
+						// initialized and populated the canvas for this workflow. Calling initCanvas here
+						// with the creation-time empty workflow would wipe those nodes.
+						if (useEditorStore.getState().workflowId !== p.output.id) {
+							initCanvas(p.output);
+						}
+						await chatService.addOutput(chatId, { type: 'workflow', id: p.output.id });
+					}
+				}
+				const all = messagesRef.current.some(m => m.id === message.id)
+					? messagesRef.current.map(m => m.id === message.id ? message as ProvanceMessage : m)
+					: [...messagesRef.current, message as ProvanceMessage];
+				setMessages(all);
+				await chatService.saveMessages(chatId, all);
+				await queryClient.invalidateQueries({ queryKey: ['chats'] });
+				await queryClient.invalidateQueries({ queryKey: ['chat-messages', chatId] });
+			},
 		});
 
 	messagesRef.current = messages;
