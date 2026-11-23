@@ -1,16 +1,16 @@
-import { Loader2, Boxes, Globe } from 'lucide-react';
-import type { Workflow } from '@/services/workflow.service';
+import { Loader2, AlertCircle, Boxes, Globe } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { workflowService } from '@/services/workflow.service';
 
-export function GetWorkflowCard({
-	state,
-	output,
-	onOpen,
-}: {
-	state: string;
-	output?: Workflow | { error: string };
-	onOpen: (id: string) => void;
-}) {
-	if (state !== 'output-available') {
+export function GetWorkflowCard({ workflowId, onOpen }: { workflowId: string; onOpen: (id: string) => void }) {
+	const { data: workflow, isError, isPending } = useQuery({
+		queryKey: ['workflow', workflowId],
+		queryFn: () => workflowService.getById(workflowId),
+		staleTime: 30_000,
+		retry: 0,
+	});
+
+	if (isPending) {
 		return (
 			<div className="flex items-center gap-2 bg-[#141414] border border-[#222] rounded-md px-4 py-3 text-[13px] text-white/50">
 				<Loader2 size={13} className="animate-spin" />
@@ -19,15 +19,15 @@ export function GetWorkflowCard({
 		);
 	}
 
-	if (!output || 'error' in output) {
+	if (isError || !workflow) {
 		return (
-			<div className="bg-[#141414] border border-[#222] rounded-md px-4 py-3 text-[13px] text-white/50">
-				Workflow not found.
+			<div className="flex items-center gap-3 px-4 py-3 bg-white/3 border border-white/8 rounded-xl w-full max-w-xs opacity-60">
+				<AlertCircle size={15} className="text-white/40 shrink-0" />
+				<p className="text-[13px] text-white/40">Workflow not found</p>
 			</div>
 		);
 	}
 
-	const workflow = output as Workflow;
 	const nodes = (workflow.canvas?.nodes ?? []).filter(n => n.image_url).slice(0, 6);
 
 	return (
@@ -35,7 +35,6 @@ export function GetWorkflowCard({
 			onClick={() => onOpen(workflow.id)}
 			className="flex flex-col bg-[#141414] hover:bg-[#181818] border border-[#222] hover:border-[#2e2e2e] transition-colors overflow-hidden rounded-md cursor-pointer w-full"
 		>
-			{/* Canvas preview */}
 			<div className="relative h-28 overflow-hidden">
 				<div
 					className="absolute inset-0"
@@ -60,7 +59,6 @@ export function GetWorkflowCard({
 				</div>
 			</div>
 
-			{/* Details */}
 			<div className="px-4 pt-3 pb-3 flex flex-col gap-2 border-t border-white/5">
 				<p className="text-[15px] font-semibold text-white leading-tight">{workflow.name}</p>
 				<div className="flex items-center justify-between">
@@ -71,7 +69,7 @@ export function GetWorkflowCard({
 							<><Boxes size={13} strokeWidth={1.5} className="text-white/60" /><span className="text-[12px] text-white/60">{workflow.canvas?.nodes?.length ?? 0} nodes</span></>
 						)}
 					</div>
-					<span className="text-[11px] text-white/60 font-mono">{(workflow.runs ?? 0).toLocaleString()} runs</span>
+					<span className="text-[11px] text-white/40 font-mono">{(workflow.runs ?? 0).toLocaleString()} runs</span>
 				</div>
 			</div>
 		</div>

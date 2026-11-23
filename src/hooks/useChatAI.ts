@@ -72,13 +72,9 @@ type ProvanceTools = {
 	};
 };
 
-type ProvanceDataParts = {
-	workflow: { id: string; name: string };
-};
-
 export type ProvanceMessage = UIMessage<
 	unknown,
-	ProvanceDataParts,
+	Record<string, never>,
 	ProvanceTools
 >;
 
