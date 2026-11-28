@@ -21,9 +21,9 @@ export function WorkflowCard({ id, onOpen }: { id: string; onOpen: (id: string) 
 
 	if (isError || !workflow) {
 		return (
-			<div className="flex items-center gap-3 px-4 py-3 bg-white/3 border border-white/8 rounded-xl w-full max-w-xs opacity-60">
-				<AlertCircle size={15} className="text-white/40 shrink-0" />
-				<p className="text-[13px] text-white/40">Workflow not found</p>
+			<div className="flex items-center gap-2.5 bg-[#141414] border border-[#222] rounded-md px-4 py-3 w-full">
+				<AlertCircle size={16} className="shrink-0 text-white/60" />
+				<span className="text-[13px] text-white/60">Workflow not found.</span>
 			</div>
 		);
 	}

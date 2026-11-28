@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, XCircle, Loader2, ChevronDown, ChevronRight, Copy, Check } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, ChevronDown, ChevronRight, Copy, Check, AlertCircle } from 'lucide-react';
 import { JsonViewer } from '@textea/json-viewer';
 import { useQuery } from '@tanstack/react-query';
 import { useEditorStore } from '@/stores/editor.store';
@@ -234,8 +234,9 @@ export function WorkflowRunCard({ workflowId, runId }: { workflowId: string; run
    // Workflow deleted (404) or runs returned but this run doesn't exist anymore
    if (isError || (isFetched && runId && !run)) {
       return (
-         <div className="bg-[#141414] border border-[#222] rounded-md px-4 py-3 text-[13px] text-white/40">
-            Workflow not found.
+         <div className="flex items-center gap-2.5 bg-[#141414] border border-[#222] rounded-md px-4 py-3 w-full">
+            <AlertCircle size={16} className="shrink-0 text-white/60" />
+            <span className="text-[13px] text-white/60">Workflow not found.</span>
          </div>
       );
    }

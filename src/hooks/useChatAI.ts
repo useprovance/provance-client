@@ -28,7 +28,11 @@ type ProvanceTools = {
 		output: { id: string; name: string; image_url: string | null; actionKey: string; content: string }[];
 	};
 	get_workflow: {
-		input: { workflowId: string; show: boolean };
+		input: { workflowId: string };
+		output: { id: string; name: string; nodes: number } | { error: string };
+	};
+	show_workflow: {
+		input: { workflowId: string };
 		output: { id: string } | { error: string };
 	};
 	list_workflows: {
@@ -68,7 +72,7 @@ type ProvanceTools = {
 	};
 	run_workflow: {
 		input: { workflowId: string; reason: string };
-		output: { runId: string; status: 'success' | 'error'; steps: { label: string; status: string; error?: string }[] };
+		output: { runId: string; status: 'success' | 'error'; steps: { label: string; status: string; output?: unknown; error?: string }[] };
 	};
 };
 
@@ -209,6 +213,7 @@ export function useChatAI({
 								steps: (run?.nodeResults ?? []).map(r => ({
 									label: r.label,
 									status: r.status,
+									output: r.output,
 									...(r.error ? { error: r.error } : {}),
 								})),
 							},

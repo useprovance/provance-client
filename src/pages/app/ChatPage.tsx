@@ -13,7 +13,6 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router';
 import { chatService, type Chat } from '@/services/chat.service';
 import { MarkdownMessage } from '@/components/chat/MarkdownMessage';
-import { WorkflowCard } from '@/components/chat/WorkflowCard';
 import { AgentListCard } from '@/components/chat/AgentListCard';
 import { AgentDetailCard } from '@/components/chat/AgentDetailCard';
 import { WorkflowListCard } from '@/components/chat/WorkflowListCard';
@@ -165,6 +164,7 @@ export default function ChatPage() {
 			)}
 			{workflowsOpen && selectedWorkflowId && (
 				<ChatWorkflowPanel
+					key={selectedWorkflowId}
 					workflowId={selectedWorkflowId}
 					onClose={() => { setWorkflowsOpen(false); setSelectedWorkflowId(null); }}
 				/>
@@ -249,10 +249,9 @@ function MessageList({
 						<div className="max-w-[96%] flex flex-col gap-3">
 							{msg.parts.map((p, i) => {
 								if (p.type === 'text' && p.text) return <MarkdownMessage key={i} content={p.text} />;
-								if (p.type === 'tool-create_workflow' && p.state === 'output-available') return <WorkflowCard key={i} id={p.output.id} onOpen={onOpenWorkflow} />;
 								if (p.type === 'tool-list_agents' && p.input?.show) return <AgentListCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} />;
 								if (p.type === 'tool-list_workflows' && p.input?.show) return <WorkflowListCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} onOpen={onOpenWorkflow} />;
-								if (p.type === 'tool-get_workflow' && p.input?.workflowId) return <GetWorkflowCard key={i} workflowId={p.input.workflowId} onOpen={onOpenWorkflow} />;
+								if (p.type === 'tool-show_workflow' && p.input?.workflowId) return <GetWorkflowCard key={i} workflowId={p.input.workflowId} onOpen={onOpenWorkflow} />;
 								if (p.type === 'tool-get_agent' && p.input?.show) return <AgentDetailCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} />;
 								return null;
 							})}

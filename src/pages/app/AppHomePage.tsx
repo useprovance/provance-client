@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { LayoutDashboard, Search, Plus } from "lucide-react";
+import { LayoutDashboard, Search, Plus, X } from "lucide-react";
 import { WorkflowCard } from "@/components/workflow/WorkflowCard";
 import CreateWorkflowModal from "@/components/workflow/CreateWorkflowModal";
 import { workflowService } from "@/services/workflow.service";
 import { queryClient } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { FormInput } from "@/components/ui/form-input";
 
 export default function AppHomePage() {
    const [search, setSearch] = useState("");
    const [createOpen, setCreateOpen] = useState(false);
+   const [renameOpen, setRenameOpen] = useState(false);
+   const [renameTarget, setRenameTarget] = useState<{ id: string; name: string } | null>(null);
+   const [renameValue, setRenameValue] = useState("");
 
    // Data is prefetched by the route loader — no loading state needed here
    const { data } = useQuery({
@@ -20,6 +25,18 @@ export default function AppHomePage() {
       mutationFn: (id: string) => workflowService.remove(id),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ["workflows"] }),
    });
+
+   const rename = useMutation({
+      mutationFn: ({ id, name }: { id: string; name: string }) =>
+         workflowService.update(id, { name }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["workflows"] }),
+   });
+
+   function handleRename(id: string, currentName: string) {
+      setRenameTarget({ id, name: currentName });
+      setRenameValue(currentName);
+      setRenameOpen(true);
+   }
 
    const workflows = (data ?? []).filter((w) =>
       w.name.toLowerCase().includes(search.toLowerCase())
@@ -72,13 +89,61 @@ export default function AppHomePage() {
             ) : (
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {workflows.map((w) => (
-                     <WorkflowCard key={w.id} workflow={w} onDelete={(id) => remove.mutate(id)} />
+                     <WorkflowCard
+                        key={w.id}
+                        workflow={w}
+                        onDelete={(id) => remove.mutate(id)}
+                        onRename={handleRename}
+                     />
                   ))}
                </div>
             ) }
          </div>
 
          <CreateWorkflowModal open={createOpen} onOpenChange={setCreateOpen} />
+
+         <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+            <DialogContent
+               aria-describedby={undefined}
+               className="bg-[#141414] border border-white/10 p-0 gap-0 flex flex-col sm:max-w-[420px] [&>button]:hidden"
+            >
+               <DialogTitle className="sr-only">Rename workflow</DialogTitle>
+               <div className="flex items-center justify-between px-6 py-4 border-b border-white/8">
+                  <p className="text-[15px] font-semibold text-white font-manrope">Rename workflow</p>
+                  <button
+                     onClick={() => setRenameOpen(false)}
+                     className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                     <X size={14} strokeWidth={2} className="text-white/70" />
+                  </button>
+               </div>
+               <div className="px-6 py-6">
+                  <FormInput label="Workflow name" value={renameValue} onChange={setRenameValue} placeholder="Enter a new name" />
+               </div>
+               <div className="px-6 py-4 border-t border-white/8 flex items-center justify-between">
+                  <button
+                     onClick={() => setRenameOpen(false)}
+                     className="text-[13px] text-white/40 hover:text-white transition-colors cursor-pointer"
+                  >
+                     Cancel
+                  </button>
+                  <button
+                     onClick={() => {
+                        const trimmed = renameValue.trim();
+                        if (trimmed && renameTarget && trimmed !== renameTarget.name) {
+                           rename.mutate({ id: renameTarget.id, name: trimmed });
+                        }
+                        setRenameOpen(false);
+                     }}
+                     disabled={!renameValue.trim()}
+                     className="flex items-center gap-2 bg-sand hover:bg-sand-light text-ink-dark text-[12px] font-bold px-6 py-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                     style={{ clipPath: "polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)" }}
+                  >
+                     Save
+                  </button>
+               </div>
+            </DialogContent>
+         </Dialog>
       </div>
    );
 }

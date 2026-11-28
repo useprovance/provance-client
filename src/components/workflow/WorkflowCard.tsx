@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router";
-import { Link } from "react-router";
-import { ArrowUpRight, MoreHorizontal, Trash2, Globe, Boxes } from "lucide-react";
+import { MoreHorizontal, Trash2, Globe, Boxes, Pencil, MessageCircle } from "lucide-react";
 import {
    DropdownMenu,
    DropdownMenuContent,
@@ -19,7 +18,13 @@ function NodeIcon({ node }: { node: WorkflowNode }) {
    );
 }
 
-export function WorkflowCard({ workflow, onDelete }: { workflow: Workflow; onDelete?: (id: string) => void }) {
+interface WorkflowCardProps {
+   workflow: Workflow;
+   onDelete?: (id: string) => void;
+   onRename?: (id: string, currentName: string) => void;
+}
+
+export function WorkflowCard({ workflow, onDelete, onRename }: WorkflowCardProps) {
    const navigate = useNavigate();
    const nodes = workflow.canvas.nodes.filter(n => n.image_url).slice(0, 6);
    const hasNodes = nodes.length > 0;
@@ -27,7 +32,7 @@ export function WorkflowCard({ workflow, onDelete }: { workflow: Workflow; onDel
    return (
       <div
          onClick={() => navigate(`/app/workflows/${workflow.id}`)}
-         className="flex flex-col bg-[#1a1a1a] hover:bg-[#141414] border border-sand/15 transition-colors overflow-hidden group rounded-md cursor-pointer"
+         className="flex flex-col bg-[#141414] hover:bg-[#181818] border border-[#222] hover:border-[#2e2e2e] transition-colors overflow-hidden group rounded-md cursor-pointer"
       >
          {/* Canvas preview */}
          <div className="relative h-52 overflow-hidden">
@@ -45,16 +50,21 @@ export function WorkflowCard({ workflow, onDelete }: { workflow: Workflow; onDel
             <div className="absolute top-2 right-2 z-10" onClick={e => e.stopPropagation()}>
                <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                     <button className="w-7 h-7 rounded-full flex items-center justify-center bg-[#1a1a1a] border border-[#333] text-sand/60 hover:text-sand transition-colors cursor-pointer">
+                     <button className="w-7 h-7 rounded-full flex items-center justify-center bg-[#1a1a1a] border border-[#333] text-white/60 hover:text-white transition-colors cursor-pointer">
                         <MoreHorizontal size={13} strokeWidth={1.5} />
                      </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44 bg-[#1c1c1c] border border-[#2a2a2a] p-1">
-                     <DropdownMenuItem asChild className="cursor-pointer px-3 py-2 text-[13px] text-sand/70 focus:text-sand focus:bg-white/5 gap-2.5 [&_svg]:!size-[14px]">
-                        <Link to={`/app/workflows/${workflow.id}`}>
-                           <ArrowUpRight strokeWidth={1.5} />
-                           Open editor
-                        </Link>
+                     <DropdownMenuItem className="cursor-pointer px-3 py-2 text-[13px] text-white/60 focus:text-white focus:bg-white/5 gap-2.5 [&_svg]:!size-[14px]">
+                        <MessageCircle strokeWidth={1.5} />
+                        Open in chat
+                     </DropdownMenuItem>
+                     <DropdownMenuItem
+                        onClick={() => onRename?.(workflow.id, workflow.name)}
+                        className="cursor-pointer px-3 py-2 text-[13px] text-white/60 focus:text-white focus:bg-white/5 gap-2.5 [&_svg]:!size-[14px]"
+                     >
+                        <Pencil strokeWidth={1.5} />
+                        Rename
                      </DropdownMenuItem>
                      <DropdownMenuSeparator className="bg-white/6 my-1" />
                      <DropdownMenuItem
@@ -76,25 +86,19 @@ export function WorkflowCard({ workflow, onDelete }: { workflow: Workflow; onDel
                      ))}
                   </div>
                ) : (
-                  <span
-                     className="flex items-center gap-1.5 bg-sand text-ink-dark text-[12px] font-bold px-5 py-2 border-2 border-ink/20"
-                     style={{ clipPath: "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)" }}
-                  >
-                     Open
-                     <ArrowUpRight size={13} strokeWidth={2} />
-                  </span>
+                  <span className="text-[12px] text-white/30 font-mono">Empty workflow</span>
                )}
             </div>
          </div>
 
          {/* Details */}
-         <div className="px-4 pt-4 pb-4 flex flex-col gap-3 border-t border-sand/8">
+         <div className="px-4 pt-4 pb-4 flex flex-col gap-3 border-t border-white/5">
             <div className="min-h-[40px]">
-               <p className="text-[16px] font-semibold text-sand leading-tight">{workflow.name}</p>
-               <p className="text-[13px] text-sand/55 mt-1 line-clamp-2 leading-relaxed">{workflow.description}</p>
+               <p className="text-[16px] font-semibold text-white leading-tight">{workflow.name}</p>
+               <p className="text-[13px] text-white/50 mt-1 line-clamp-2 leading-relaxed">{workflow.description}</p>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-sand/8">
+            <div className="flex items-center justify-between pt-3 border-t border-white/5">
                <div className="flex items-center gap-2">
                   {workflow.published ? (
                      <>
@@ -103,14 +107,14 @@ export function WorkflowCard({ workflow, onDelete }: { workflow: Workflow; onDel
                      </>
                   ) : (
                      <>
-                        <Boxes size={15} strokeWidth={1.5} className="text-sand/80" />
-                        <span className="text-[14px] font-medium text-sand/80">
+                        <Boxes size={15} strokeWidth={1.5} className="text-white/60" />
+                        <span className="text-[14px] font-medium text-white/60">
                            {workflow.canvas.nodes.length} nodes
                         </span>
                      </>
                   )}
                </div>
-               <span className="text-[14px] font-mono text-sand/80">
+               <span className="text-[14px] font-mono text-white/40">
                   {(workflow.runs ?? 0).toLocaleString()} runs
                </span>
             </div>
