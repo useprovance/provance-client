@@ -1,8 +1,4 @@
-import { useState } from "react";
 import { useNavigate } from "react-router";
-import RequestAccessModal from "@/components/landing-page/RequestAccessModal";
-
-const IS_PRODUCTION = import.meta.env.MODE === "production";
 
 function WaitlistGraphic() {
    return (
@@ -22,11 +18,9 @@ function WaitlistGraphic() {
 
 export default function Waitlist() {
    const navigate = useNavigate();
-   const [accessOpen, setAccessOpen] = useState(false);
 
    return (
       <>
-      <RequestAccessModal open={accessOpen} onOpenChange={setAccessOpen} />
       <section id="get-started" className="w-full bg-ink max-w-7xl mx-auto">
             <div className="w-full bg-ink-dark border border-sand-mid/10 overflow-hidden">
                <div className="grid grid-cols-1 lg:grid-cols-2">
@@ -57,11 +51,11 @@ export default function Waitlist() {
 
                      <div className="mt-8 flex flex-col gap-4">
                         <button
-                           onClick={() => IS_PRODUCTION ? setAccessOpen(true) : navigate("/auth")}
+                           onClick={() => navigate("/auth")}
                            className="flex items-center justify-center w-full max-w-lg h-[52px] bg-sand text-ink-dark font-bold text-xs tracking-wide hover:bg-sand-light transition-colors cursor-pointer"
                            style={{ clipPath: "polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px)" }}
                         >
-                           {IS_PRODUCTION ? "REQUEST ACCESS" : "START BUILDING"}
+                           START BUILDING
                         </button>
                      </div>
                   </div>

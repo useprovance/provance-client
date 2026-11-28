@@ -31,6 +31,10 @@ const router = createBrowserRouter([
 		children: [
 			{
 				index: true,
+				element: <Navigate to="/app/chat" replace />,
+			},
+			{
+				path: 'workflows',
 				element: <AppHomePage />,
 				loader: workflowsLoader,
 			},
