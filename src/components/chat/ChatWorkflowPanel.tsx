@@ -8,6 +8,8 @@ import { TriggerNode } from '@/components/editor/TriggerNode';
 import { EditorEdge } from '@/components/editor/EditorEdge';
 import { AddAgentModal } from '@/components/editor/AddAgentModal';
 import { NodeConfigSheet } from '@/components/editor/NodeConfigSheet';
+import { TriggerConfigSheet } from '@/components/editor/TriggerConfigSheet';
+import { WorkflowRunModal } from '@/components/editor/WorkflowRunModal';
 import { EmptyCanvasNode } from '@/components/editor/EmptyCanvasNode';
 import { useEditorStore } from '@/stores/editor.store';
 import { withChoiceSync } from '@/utils/editor.utils';
@@ -24,7 +26,7 @@ interface ChatWorkflowPanelProps {
 const MIN_WIDTH = 400;
 
 export function ChatWorkflowPanel({ workflowId, onClose }: ChatWorkflowPanelProps) {
-	const { nodes, edges, onNodesChange, onEdgesChange, onConnect, initCanvas, setViewport } = useEditorStore();
+	const { nodes, edges, onNodesChange, onEdgesChange, onConnect, initCanvas, setViewport, runModalOpen, confirmRun } = useEditorStore();
 	const [minimapVisible, setMinimapVisible] = useState(false);
 	const [maximized, setMaximized] = useState(false);
 	const minimapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,6 +169,13 @@ export function ChatWorkflowPanel({ workflowId, onClose }: ChatWorkflowPanelProp
 					)}
 					<AddAgentModal />
 					<NodeConfigSheet />
+					<TriggerConfigSheet />
+					<WorkflowRunModal
+						open={runModalOpen}
+						onOpenChange={(o) => { if (!o) useEditorStore.setState({ runModalOpen: false }); }}
+						paidNodes={nodes.filter(n => n.data.type === 'agent' && !!n.data.action.payment?.recipient).map(n => n.data)}
+						onConfirm={(addr) => { void confirmRun(addr ?? undefined); }}
+					/>
 				</div>
 			</div>
 		</div>

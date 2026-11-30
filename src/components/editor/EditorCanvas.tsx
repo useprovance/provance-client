@@ -13,6 +13,7 @@ import { TriggerNode } from './TriggerNode';
 import { EditorEdge } from './EditorEdge';
 import { AddAgentModal } from './AddAgentModal';
 import { NodeConfigSheet } from './NodeConfigSheet';
+import { TriggerConfigSheet } from './TriggerConfigSheet';
 import { EditorBottomPanel } from './EditorBottomPanel';
 import { EmptyCanvasNode } from './EmptyCanvasNode';
 import { useEditorStore } from '@/stores/editor.store';
@@ -36,7 +37,7 @@ export function EditorCanvas({ workflow }: { workflow: Workflow }) {
 		initCanvas,
 		setViewport,
 	} = useEditorStore();
-	const [aiPanelOpen, setAiPanelOpen] = useState(true);
+	const [aiPanelOpen, setAiPanelOpen] = useState(false);
 	const [minimapVisible, setMinimapVisible] = useState(false);
 	const minimapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,7 +61,7 @@ export function EditorCanvas({ workflow }: { workflow: Workflow }) {
 					{!aiPanelOpen && (
 						<button
 							onClick={() => setAiPanelOpen(true)}
-							className="absolute top-1/2 left-0 -translate-y-1/2 z-10 flex flex-col items-center gap-1.5 py-3 px-1.5 bg-[#1a1a1a] border border-white/10 rounded-r-lg text-white/60 hover:text-white hover:bg-[#222] transition-all cursor-pointer"
+							className="absolute top-1/2 left-0 -translate-y-1/2 z-10 flex flex-col items-center gap-1.5 py-3 px-1.5 bg-[#1a1a1a] border border-white/10 rounded-r-lg text-white/60 hover:text-white hover:bg-[#222] transition-all cursor-pointer hidden"
 						>
 							<PanelLeftOpen size={15} strokeWidth={1.5} />
 							<span
@@ -151,6 +152,7 @@ export function EditorCanvas({ workflow }: { workflow: Workflow }) {
 
 					<AddAgentModal />
 					<NodeConfigSheet />
+					<TriggerConfigSheet />
 				</div>
 				<EditorBottomPanel />
 			</div>

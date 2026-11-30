@@ -146,7 +146,7 @@ export function useChatAI({
 							const action = agent.services[toolCall.input.actionKey] as ProvanceAction;
 							const nodeId = addAgentNode(
 								{ agentId: agent.id, label: agent.name, image_url: agent.image_url },
-								{ key: toolCall.input.actionKey, label: action.name, endpoint: action.endpoint, x402: !!action.x402 }
+								{ key: toolCall.input.actionKey, label: action.name, endpoint: action.endpoint, x402: !!action.x402, payment: action.payment }
 							);
 							addToolOutput({ tool: 'add_node', toolCallId: toolCall.toolCallId, output: nodeId });
 						}
@@ -210,20 +210,28 @@ export function useChatAI({
 						}
 						onWorkflowRun?.(toolCall.input.workflowId);
 						const run = await triggerRun();
-						addToolOutput({
-							tool: 'run_workflow',
-							toolCallId: toolCall.toolCallId,
-							output: {
-								runId: run?.id ?? '',
-								status: (run?.status === 'success' ? 'success' : 'error') as 'success' | 'error',
-								steps: (run?.nodeResults ?? []).map(r => ({
-									label: r.label,
-									status: r.status,
-									output: r.output,
-									...(r.error ? { error: r.error } : {}),
-								})),
-							},
-						});
+						if (!run) {
+							addToolOutput({
+								tool: 'run_workflow',
+								toolCallId: toolCall.toolCallId,
+								output: { runId: '', status: 'success' as const, steps: [{ label: 'Payment', status: 'pending', output: 'Payment approval modal is open — user needs to approve and click Run.' }] },
+							});
+						} else {
+							addToolOutput({
+								tool: 'run_workflow',
+								toolCallId: toolCall.toolCallId,
+								output: {
+									runId: run.id,
+									status: (run.status === 'success' ? 'success' : 'error') as 'success' | 'error',
+									steps: (run.nodeResults ?? []).map(r => ({
+										label: r.label,
+										status: r.status,
+										output: r.output,
+										...(r.error ? { error: r.error } : {}),
+									})),
+								},
+							});
+						}
 					}
 				} catch (err) {
 					console.error('[onToolCall] error in', toolCall.toolName, err);

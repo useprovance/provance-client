@@ -9,6 +9,7 @@ import { WalletBlockie } from "@/components/shared/WalletBlockie";
 import { walletService, type SavedWallet, type WalletChain } from "@/services/wallet.service";
 import { CHAIN_ID_TO_WALLET_CHAIN } from "@/lib/wagmi";
 import { WalletChooserModal } from "@/components/wallet/WalletChooserModal";
+import { useWalletStore } from "@/stores/wallet.store";
 
 
 export default function WalletPage() {
@@ -18,10 +19,11 @@ export default function WalletPage() {
 	const [chooserOpen, setChooserOpen] = useState(false);
 	const [connectingStellar, setConnectingStellar] = useState<string | null>(null);
 	const [connectedStellar, setConnectedStellar] = useState<Set<string>>(new Set());
+	const { setStellarAddress } = useWalletStore();
 
 	const evmConnected = new Set(privyWallets.map(w => w.address.toLowerCase()));
 	function isConnectedWallet(address: string) {
-		return evmConnected.has(address.toLowerCase()) || connectedStellar.has(address.toLowerCase());
+		return evmConnected.has(address.toLowerCase()) || connectedStellar.has(address.toUpperCase());
 	}
 
 	async function connectStellarWallet(walletId: string) {
@@ -29,7 +31,9 @@ export default function WalletPage() {
 		try {
 			StellarWalletsKit.init({ modules: defaultModules() });
 			const { address } = await StellarWalletsKit.authModal();
-			setConnectedStellar(prev => new Set([...prev, address.toLowerCase()]));
+			const addr = address.toUpperCase();
+			setConnectedStellar(prev => new Set([...prev, addr]));
+			setStellarAddress(addr);
 			toast.success("Stellar wallet connected");
 		} catch {
 			// user cancelled
@@ -174,7 +178,7 @@ export default function WalletPage() {
 			open={chooserOpen}
 			onOpenChange={setChooserOpen}
 			onEvmSelect={() => connectWallet()}
-			onStellarConnect={(address) => addMutation.mutate({ address, chain: "stellar" as WalletChain })}
+			onStellarConnect={(address) => addMutation.mutate({ address: address.toUpperCase(), chain: "stellar" as WalletChain })}
 		/>
 		</>
 	);

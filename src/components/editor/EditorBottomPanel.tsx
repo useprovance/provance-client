@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useEditorStore } from "@/stores/editor.store";
 import { workflowService, type WorkflowRun, type NodeRunResult } from "@/services/workflow.service";
-import { WorkflowPaymentModal } from "@/components/editor/WorkflowPaymentModal";
+import { WorkflowRunModal } from "@/components/editor/WorkflowRunModal";
 
 function JsonValue({ value, depth = 0 }: { value: unknown; depth?: number }) {
    if (value === null) return <span className="text-white/60">null</span>;
@@ -284,7 +284,9 @@ type PanelTab = "logs" | "runs";
 
 export function EditorBottomPanel() {
    const navigate = useNavigate();
-   const { workflowId, isRunning, logsOpen, logs, runs, setLogsOpen, panelTab: tab, setPanelTab: setTab, triggerRun, stopRun, clearLogs, clearRuns } = useEditorStore();
+   const { workflowId, isRunning, logsOpen, logs, runs, setLogsOpen, panelTab: tab, setPanelTab: setTab, triggerRun, confirmRun, stopRun, clearLogs, clearRuns, nodes, runModalOpen } = useEditorStore();
+   const hasTrigger = nodes.some(n => n.data.type === "trigger");
+   const paidNodes = nodes.filter(n => n.data.type === "agent" && n.data.action.payment?.recipient).map(n => n.data);
 
    const handleRun = () => {
       void triggerRun();
@@ -324,7 +326,12 @@ export function EditorBottomPanel() {
 
    return (
       <>
-      <WorkflowPaymentModal />
+      <WorkflowRunModal
+         open={runModalOpen}
+         onOpenChange={(o) => { if (!o) useEditorStore.setState({ runModalOpen: false }); }}
+         paidNodes={paidNodes}
+         onConfirm={(addr) => { void confirmRun(addr ?? undefined); }}
+      />
       <div
          className="relative shrink-0 bg-[#111] flex flex-col border-t border-[#2a2a2a]"
          style={{ height: collapsed ? "36px" : `${panelHeight}px`, transition: collapsed ? "height 0.2s" : "none" }}
@@ -339,14 +346,16 @@ export function EditorBottomPanel() {
 
          {/* Run / Stop — float above */}
          <div className="absolute -top-14 left-4 flex items-center gap-2 z-10">
-            <button
-               onClick={handleRun}
-               disabled={isRunning}
-               className="flex items-center gap-2 px-4 h-10 bg-[#1e1e1e] border border-white/20 text-white text-[12px] font-medium rounded-md hover:bg-[#2a2a2a] hover:border-white/40 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-               <FlaskConical size={13} strokeWidth={2} />
-               {isRunning ? "Running..." : "Run workflow"}
-            </button>
+            {hasTrigger && (
+               <button
+                  onClick={handleRun}
+                  disabled={isRunning}
+                  className="flex items-center gap-2 px-4 h-10 bg-[#1e1e1e] border border-white/20 text-white text-[12px] font-medium rounded-md hover:bg-[#2a2a2a] hover:border-white/40 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+               >
+                  <FlaskConical size={13} strokeWidth={2} />
+                  {isRunning ? "Running..." : "Run workflow"}
+               </button>
+            )}
             {isRunning && (
                <button
                   onClick={stopRun}

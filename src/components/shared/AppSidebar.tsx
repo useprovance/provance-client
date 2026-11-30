@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { FormInput } from "@/components/ui/form-input";
 
 const NAV = [
-   { label: "Workflows", icon: GitBranch, to: "/app" },
+   { label: "Workflows", icon: GitBranch, to: "/app/workflows" },
    { label: "Agents", icon: Bot, to: "/app/agents" },
    { label: "Credentials", icon: KeyRound, to: "/app/credentials" },
 ];

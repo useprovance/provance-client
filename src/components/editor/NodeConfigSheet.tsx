@@ -255,7 +255,7 @@ export function NodeConfigSheet() {
 
 	const activeTabData = action?.config.find(c => c.key === activeTab);
 
-	if (!isConfigOpen || !nodeData) return null;
+	if (!isConfigOpen || !nodeData || nodeData.type === "trigger") return null;
 
 	return (
 		<div className="absolute top-0 right-0 h-full w-[380px] bg-[#141414] border-l border-[#2a2a2a] flex flex-col z-20">
