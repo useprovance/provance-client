@@ -16,7 +16,6 @@ import type {
 	WorkflowLog,
 	WorkflowNode,
 	NodeRunResult,
-	PendingPayment,
 } from '@/services/workflow.service';
 import { workflowService } from '@/services/workflow.service';
 
@@ -39,7 +38,7 @@ interface EditorStore {
 	closeModal: () => void;
 	addAgentNode: (
 		agent: { agentId: string; label: string; image_url: string | null },
-		action: { key: string; label: string; endpoint?: string; x402?: boolean },
+		action: WorkflowNode['action'],
 		nodeId?: string
 	) => string;
 	removeNode: (nodeId: string) => void;
@@ -55,7 +54,8 @@ interface EditorStore {
 	isRunning: boolean;
 	activeRunId: string | null;
 	runningNodeId: string | null;
-	pendingPayment: PendingPayment | null;
+	// Payment setup modal — opens when paid nodes are present and user hasn't selected a wallet yet
+	runModalOpen: boolean;
 	logsOpen: boolean;
 	panelTab: 'logs' | 'runs';
 	logs: WorkflowLog[];
@@ -64,8 +64,10 @@ interface EditorStore {
 	setPanelTab: (tab: 'logs' | 'runs') => void;
 	clearLogs: () => void;
 	clearRuns: () => void;
+	// triggerRun: opens payment modal if paid nodes exist, otherwise runs immediately
 	triggerRun: () => Promise<WorkflowRun | null>;
-	clearPendingPayment: () => void;
+	// confirmRun: called after the user picks a wallet in the modal (or directly for free workflows)
+	confirmRun: (stellarAddress?: string) => Promise<WorkflowRun | null>;
 	stopRun: () => void;
 }
 
@@ -134,7 +136,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 	isRunning: false,
 	activeRunId: null,
 	runningNodeId: null,
-	pendingPayment: null,
+	runModalOpen: false,
 	logsOpen: false,
 	panelTab: 'logs',
 	logs: [],
@@ -147,17 +149,30 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 		set({ logs: [] });
 	},
 	clearRuns: () => set({ runs: [] }),
-	clearPendingPayment: () => set({ pendingPayment: null }),
 
 	triggerRun: async () => {
 		const { workflowId, nodes } = get();
 		if (!workflowId) return null;
 
-		set({ isRunning: true, logsOpen: true, panelTab: 'runs' });
+		// If any agent node has a Stellar payment recipient, open the wallet/approve modal first
+		const hasPaidNodes = nodes.some(n => n.data.type === 'agent' && n.data.action.payment?.recipient);
+		if (hasPaidNodes) {
+			set({ runModalOpen: true });
+			return null;
+		}
+
+		return get().confirmRun();
+	},
+
+	confirmRun: async (stellarAddress?: string) => {
+		const { workflowId, nodes } = get();
+		if (!workflowId) return null;
+
+		set({ runModalOpen: false, isRunning: true, logsOpen: true, panelTab: 'runs' });
 
 		let runId: string;
 		try {
-			const res = await workflowService.run(workflowId);
+			const res = await workflowService.run(workflowId, stellarAddress);
 			runId = res.runId;
 			set({ activeRunId: runId });
 		} catch (err) {
@@ -242,20 +257,6 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 								: r
 						),
 					}));
-				} else if (event.type === 'payment_required') {
-					set({
-						pendingPayment: {
-							runId,
-							nodeId: event.nodeId,
-							itemCount: event.itemCount,
-							pricePerCall: event.pricePerCall,
-							totalAmount: event.totalAmount,
-							token: event.token,
-							tokenAddress: event.tokenAddress as `0x${string}`,
-							walletAddress: event.walletAddress as `0x${string}`,
-							chainId: event.chainId,
-						},
-					});
 				} else if (event.type === 'complete') {
 					const finalRun: WorkflowRun = {
 						id: runId,
@@ -267,7 +268,6 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 						isRunning: false,
 						activeRunId: null,
 						runningNodeId: null,
-						pendingPayment: null,
 						runs: s.runs.map(r => r.id === runId ? finalRun : r),
 					}));
 					resolve(finalRun);
@@ -297,28 +297,30 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 			isRunning: false,
 			activeRunId: null,
 			runningNodeId: null,
-			pendingPayment: null,
 		});
 	},
 
 	addAgentNode: (agent, action, nodeId) => {
 		const newId = nodeId ?? crypto.randomUUID();
+		const isTrigger = agent.agentId.startsWith("trigger/");
 
 		set(state => {
 			const { nodes, edges, sourceNodeId } = state;
 			const sourceNode = sourceNodeId ? nodes.find(n => n.id === sourceNodeId) : null;
-			const position = sourceNode
-				? { x: sourceNode.position.x, y: sourceNode.position.y + 220 }
-				: { x: 100, y: 100 + nodes.length * 220 };
+			const position = isTrigger
+				? { x: 100, y: 100 }
+				: sourceNode
+					? { x: sourceNode.position.x, y: sourceNode.position.y + 220 }
+					: { x: 100, y: 100 + nodes.length * 220 };
 
 			const newNode: Node<WorkflowNode> = {
 				id: newId,
-				type: 'agent',
+				type: isTrigger ? 'trigger' : 'agent',
 				position,
 				data: {
 					id: newId,
 					nodeId: agent.agentId,
-					type: 'agent',
+					type: isTrigger ? 'trigger' : 'agent',
 					position,
 					action,
 					label: agent.label,
@@ -329,13 +331,29 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
 			return {
 				nodes: [...nodes, newNode],
-				edges: sourceNodeId
+				edges: !isTrigger && sourceNodeId
 					? [...edges, { id: `e-${sourceNodeId}-${newId}`, source: sourceNodeId, target: newId, type: 'provance' }]
 					: edges,
 				isModalOpen: false,
 				sourceNodeId: null,
 			};
 		});
+
+		// Webhook: generate the URL immediately when added to canvas
+		if (agent.agentId === "trigger/webhook") {
+			const { workflowId } = get();
+			if (workflowId) {
+				workflowService.createWebhookTrigger(workflowId).then(({ triggerId, webhookUrl }) => {
+					set(state => ({
+						nodes: state.nodes.map(n =>
+							n.id === newId
+								? { ...n, data: { ...n.data, config: { triggerId, webhookUrl } } }
+								: n
+						),
+					}));
+				}).catch(() => {});
+			}
+		}
 
 		return newId;
 	},

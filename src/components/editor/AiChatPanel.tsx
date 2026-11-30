@@ -10,6 +10,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useEditorStore } from '@/stores/editor.store';
 import { agentService, type ProvanceAction } from '@/services/agent.service';
+import { TRIGGERS } from '@/data/triggers.data';
 import { env } from '@/utils/env.utils';
 
 const SUGGESTIONS = [
@@ -113,29 +114,23 @@ export function AiChatPanel({ onCollapse }: { onCollapse: () => void }) {
 				const tc = toolCall as TC;
 
 				if (tc.toolName === 'add_node') {
-					void agentService.getById(tc.input.agentId).then(agent => {
-						const action = agent.services[
-							tc.input.actionKey
-						] as ProvanceAction;
+					if (tc.input.agentId.startsWith('trigger/')) {
+						const trigger = TRIGGERS.find(t => t.id === tc.input.agentId) ?? TRIGGERS[0];
 						const nodeId = addAgentNode(
-							{
-								agentId: agent.id,
-								label: agent.name,
-								image_url: agent.image_url,
-							},
-							{
-								key: tc.input.actionKey,
-								label: action.name,
-								endpoint: action.endpoint,
-								x402: !!action.x402,
-							}
+							{ agentId: trigger.id, label: trigger.label, image_url: null },
+							{ key: trigger.id, label: trigger.label }
 						);
-						addToolOutput({
-							tool: 'add_node',
-							toolCallId: tc.toolCallId,
-							output: nodeId,
+						addToolOutput({ tool: 'add_node', toolCallId: tc.toolCallId, output: nodeId });
+					} else {
+						void agentService.getById(tc.input.agentId).then(agent => {
+							const action = agent.services[tc.input.actionKey] as ProvanceAction;
+							const nodeId = addAgentNode(
+								{ agentId: agent.id, label: agent.name, image_url: agent.image_url },
+								{ key: tc.input.actionKey, label: action.name, endpoint: action.endpoint, x402: !!action.x402 }
+							);
+							addToolOutput({ tool: 'add_node', toolCallId: tc.toolCallId, output: nodeId });
 						});
-					});
+					}
 				} else if (tc.toolName === 'connect_nodes') {
 					onConnect({
 						source: tc.input.sourceId,
@@ -242,7 +237,7 @@ export function AiChatPanel({ onCollapse }: { onCollapse: () => void }) {
 
 	return (
 		<div
-			className="relative shrink-0 flex flex-col border-r border-white/8 bg-[#0f0f0f]"
+			className="relative shrink-0 flex flex-col border-r border-white/8 bg-[#0f0f0f] hidden"
 			style={{ width }}
 		>
 			<div

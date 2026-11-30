@@ -10,6 +10,7 @@ import { useEditorStore } from '@/stores/editor.store';
 import { workflowService } from '@/services/workflow.service';
 import { chatService } from '@/services/chat.service';
 import { agentService, type Agent, type ProvanceAction } from '@/services/agent.service';
+import { TRIGGERS } from '@/data/triggers.data';
 import { env } from '@/utils/env.utils';
 
 const BASE = env.VITE_API_URL;
@@ -133,26 +134,22 @@ export function useChatAI({
 				try {
 					if (toolCall.toolName === 'add_node') {
 						await ensureCanvas(toolCall.input.workflowId);
-						const agent = await agentService.getById(toolCall.input.agentId);
-						const action = agent.services[toolCall.input.actionKey] as ProvanceAction;
-						const nodeId = addAgentNode(
-							{
-								agentId: agent.id,
-								label: agent.name,
-								image_url: agent.image_url,
-							},
-							{
-								key: toolCall.input.actionKey,
-								label: action.name,
-								endpoint: action.endpoint,
-								x402: !!action.x402,
-							}
-						);
-						addToolOutput({
-							tool: 'add_node',
-							toolCallId: toolCall.toolCallId,
-							output: nodeId,
-						});
+						if (toolCall.input.agentId.startsWith('trigger/')) {
+							const trigger = TRIGGERS.find(t => t.id === toolCall.input.agentId) ?? TRIGGERS[0];
+							const nodeId = addAgentNode(
+								{ agentId: trigger.id, label: trigger.label, image_url: null },
+								{ key: trigger.id, label: trigger.label }
+							);
+							addToolOutput({ tool: 'add_node', toolCallId: toolCall.toolCallId, output: nodeId });
+						} else {
+							const agent = await agentService.getById(toolCall.input.agentId);
+							const action = agent.services[toolCall.input.actionKey] as ProvanceAction;
+							const nodeId = addAgentNode(
+								{ agentId: agent.id, label: agent.name, image_url: agent.image_url },
+								{ key: toolCall.input.actionKey, label: action.name, endpoint: action.endpoint, x402: !!action.x402 }
+							);
+							addToolOutput({ tool: 'add_node', toolCallId: toolCall.toolCallId, output: nodeId });
+						}
 					} else if (toolCall.toolName === 'connect_nodes') {
 						await ensureCanvas(toolCall.input.workflowId);
 						onConnect({
@@ -202,6 +199,15 @@ export function useChatAI({
 						});
 					} else if (toolCall.toolName === 'run_workflow') {
 						await ensureCanvas(toolCall.input.workflowId);
+						const hasTrigger = useEditorStore.getState().nodes.some(n => n.data.type === 'trigger');
+						if (!hasTrigger) {
+							addToolOutput({
+								tool: 'run_workflow',
+								toolCallId: toolCall.toolCallId,
+								output: { runId: '', status: 'error' as const, steps: [{ label: 'Setup', status: 'error', error: 'No trigger node. Call add_node with agentId="trigger/manual" and actionKey="trigger/manual" first, then connect it to the first agent node.' }] },
+							});
+							return;
+						}
 						onWorkflowRun?.(toolCall.input.workflowId);
 						const run = await triggerRun();
 						addToolOutput({

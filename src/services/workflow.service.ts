@@ -6,20 +6,6 @@ export interface WorkflowLog {
   message: string;
 }
 
-export interface PermitSignature {
-  owner: `0x${string}`;
-  spender: `0x${string}`;
-  tokenAddress: `0x${string}`;
-  chainId: number;
-  amount: bigint;
-  nonce: bigint;
-  deadline: bigint;
-  v: number;
-  r: `0x${string}`;
-  s: `0x${string}`;
-}
-
-
 export type WorkflowRun = {
   id: string;
   status: 'running' | 'success' | 'error';
@@ -38,33 +24,27 @@ export type NodeRunResult = {
   durationMs: number;
 };
 
-export type PendingPayment = {
-  runId: string;
-  nodeId: string;
-  itemCount: number;
-  pricePerCall: number;
-  totalAmount: number;
-  token: string;
-  tokenAddress: `0x${string}`;
-  walletAddress: `0x${string}`;
-  chainId: number;
-};
-
 export type RunEvent =
   | { type: "node_start";       nodeId: string; input: Record<string, unknown> }
   | { type: "node_success";     nodeId: string; output: Record<string, unknown> }
   | { type: "node_error";       nodeId: string; error: string }
   | { type: "log";              level: "info" | "error"; message: string }
   | { type: "complete";         status: "success" | "error"; nodeResults: NodeRunResult[] }
-  | { type: "payment_required"; nodeId: string; itemCount: number; pricePerCall: number; totalAmount: number; token: string; tokenAddress: string; walletAddress: string; chainId: number }
   | { type: "stream_error" };
+
+export type NodePayment = {
+   amount: number;        // service fee (fixed)
+   token: string;         // always USDC for now
+   recipient?: string;    // agent's Stellar address — if set, gateway.pay() fires before this node
+   capital_from?: string; // config param key that holds the trade capital amount
+};
 
 export interface WorkflowNode extends Record<string, unknown> {
    id: string;
    nodeId: string;
    type: "agent" | "trigger";
    position: { x: number; y: number };
-   action: { key: string; label: string; endpoint?: string; x402?: boolean };
+   action: { key: string; label: string; endpoint?: string; x402?: boolean; payment?: NodePayment };
    label: string;
    image_url: string | null;
    config: Record<string, unknown>;
@@ -150,9 +130,9 @@ class WorkflowService extends BaseApiService {
       }
    }
 
-   async run(id: string): Promise<{ runId: string }> {
+   async run(id: string, stellarAddress?: string): Promise<{ runId: string }> {
       try {
-         const res = await this.api.post<{ runId: string }>(`/workflows/${id}/run`, {});
+         const res = await this.api.post<{ runId: string }>(`/workflows/${id}/run`, { stellarAddress });
          return res.data;
       } catch (error) {
          throw this.handleError(error);
@@ -167,27 +147,6 @@ class WorkflowService extends BaseApiService {
       }
    }
 
-   async submitPayment(runId: string, permit: PermitSignature, nodeId: string): Promise<void> {
-      try {
-         await this.api.post(`/runs/${runId}/payment`, {
-            nodeId,
-            callIndex: 0,
-            permit: {
-               owner:    permit.owner,
-               spender:  permit.spender,
-               value:    permit.amount.toString(),
-               nonce:    permit.nonce.toString(),
-               deadline: permit.deadline.toString(),
-               v: permit.v,
-               r: permit.r,
-               s: permit.s,
-            },
-         });
-      } catch (error) {
-         throw this.handleError(error);
-      }
-   }
-
    async getRuns(workflowId: string): Promise<WorkflowRun[]> {
       try {
          const res = await this.api.get<{ runs: WorkflowRun[] }>(`/workflows/${workflowId}/runs`);
@@ -195,6 +154,22 @@ class WorkflowService extends BaseApiService {
       } catch {
          return [];
       }
+   }
+
+   async getTriggers(workflowId: string): Promise<WorkflowTrigger[]> {
+      try {
+         const res = await this.api.get<{ triggers: WorkflowTrigger[] }>(`/workflows/${workflowId}/triggers`);
+         return res.data.triggers;
+      } catch {
+         return [];
+      }
+   }
+
+   async createWebhookTrigger(workflowId: string): Promise<{ triggerId: string; webhookUrl: string }> {
+      const res = await this.api.post<{ trigger: WorkflowTrigger }>(`/workflows/${workflowId}/triggers`, { name: "Webhook", type: "webhook" });
+      const trigger = res.data.trigger;
+      const apiBase = (this.api.defaults.baseURL ?? "").replace(/\/api\/v1\/?$/, "");
+      return { triggerId: trigger.id, webhookUrl: `${apiBase}${trigger.webhook_path}` };
    }
 
    stream(runId: string, onEvent: (event: RunEvent) => void): () => void {
@@ -217,6 +192,18 @@ class WorkflowService extends BaseApiService {
       // Return a cleanup function so the caller can close the stream early
       return () => es.close();
    }
+}
+
+export interface WorkflowTrigger {
+   id: string;
+   name: string;
+   type: "webhook" | "event";
+   token_hint: string;
+   webhook_path: string | null;
+   event_name: string | null;
+   enabled: boolean;
+   last_triggered_at: string | null;
+   created_at: string;
 }
 
 export const workflowService = new WorkflowService();
