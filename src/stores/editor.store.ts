@@ -64,7 +64,7 @@ interface EditorStore {
 	setPanelTab: (tab: 'logs' | 'runs') => void;
 	clearLogs: () => void;
 	clearRuns: () => void;
-	// triggerRun: opens payment modal if paid nodes exist, otherwise runs immediately
+	// triggerRun: opens payment modal if paid nodes exist (waits for user), otherwise runs immediately
 	triggerRun: () => Promise<WorkflowRun | null>;
 	// confirmRun: called after the user picks a wallet in the modal (or directly for free workflows)
 	confirmRun: (stellarAddress?: string) => Promise<WorkflowRun | null>;
@@ -154,7 +154,6 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 		const { workflowId, nodes } = get();
 		if (!workflowId) return null;
 
-		// If any agent node has a Stellar payment recipient, open the wallet/approve modal first
 		const hasPaidNodes = nodes.some(n => n.data.type === 'agent' && n.data.action.payment?.recipient);
 		if (hasPaidNodes) {
 			set({ runModalOpen: true });

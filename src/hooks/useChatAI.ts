@@ -72,7 +72,7 @@ type ProvanceTools = {
 		output: string;
 	};
 	run_workflow: {
-		input: { workflowId: string; reason: string };
+		input: { workflowId: string; reason: string; stellarAddress?: string };
 		output: { runId: string; status: 'success' | 'error'; steps: { label: string; status: string; output?: unknown; error?: string }[] };
 	};
 };
@@ -102,6 +102,7 @@ export function useChatAI({
 	const updateNodeConfig = useEditorStore(s => s.updateNodeConfig);
 	const removeNode = useEditorStore(s => s.removeNode);
 	const triggerRun = useEditorStore(s => s.triggerRun);
+	const confirmRun = useEditorStore(s => s.confirmRun);
 
 	const ensureCanvas = async (workflowId: string) => {
 		if (useEditorStore.getState().workflowId !== workflowId) {
@@ -209,12 +210,15 @@ export function useChatAI({
 							return;
 						}
 						onWorkflowRun?.(toolCall.input.workflowId);
-						const run = await triggerRun();
+						const { stellarAddress } = toolCall.input;
+						const run = stellarAddress
+							? await confirmRun(stellarAddress)
+							: await triggerRun();
 						if (!run) {
 							addToolOutput({
 								tool: 'run_workflow',
 								toolCallId: toolCall.toolCallId,
-								output: { runId: '', status: 'success' as const, steps: [{ label: 'Payment', status: 'pending', output: 'Payment approval modal is open — user needs to approve and click Run.' }] },
+								output: { runId: '', status: 'success' as const, steps: [{ label: 'Payment', status: 'pending', output: 'Payment modal opened. User will confirm their Stellar wallet address and send it back.' }] },
 							});
 						} else {
 							addToolOutput({

@@ -167,6 +167,7 @@ export default function ChatPage() {
 					key={selectedWorkflowId}
 					workflowId={selectedWorkflowId}
 					onClose={() => { setWorkflowsOpen(false); setSelectedWorkflowId(null); }}
+					onWalletConfirmed={(address) => sendMessage({ text: `Wallet confirmed: ${address}. Run the workflow now.` })}
 				/>
 			)}
 		</div>
@@ -233,7 +234,7 @@ function MessageList({
 					if (!text) return null;
 					return (
 						<div key={msg.id} className="flex justify-end">
-							<div className="max-w-[80%] px-4 py-2.5 text-[15px] leading-relaxed bg-[#232323] rounded-[18px] rounded-br-[4px] text-white">
+							<div className="max-w-[80%] px-4 py-2.5 text-[15px] leading-relaxed bg-[#232323] rounded-[18px] rounded-br-[4px] text-white break-all">
 								{text}
 							</div>
 						</div>
@@ -256,15 +257,12 @@ function MessageList({
 								return null;
 							})}
 						</div>
-						{msg.parts.map((p, i) =>
-							p.type === 'tool-run_workflow' && p.input?.workflowId
-								? <WorkflowRunCard
-										key={i}
-										workflowId={p.input.workflowId}
-										runId={p.state === 'output-available' ? (p.output.runId || undefined) : undefined}
-									/>
-								: null
-						)}
+						{msg.parts.map((p, i) => {
+							if (p.type !== 'tool-run_workflow' || !p.input?.workflowId) return null;
+							const runId = p.state === 'output-available' ? (p.output.runId || undefined) : undefined;
+							if (!runId) return null;
+							return <WorkflowRunCard key={i} workflowId={p.input.workflowId} runId={runId} />;
+						})}
 					</div>
 				);
 			})}

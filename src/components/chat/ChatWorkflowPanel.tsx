@@ -21,11 +21,12 @@ const edgeTypes = { provance: EditorEdge };
 interface ChatWorkflowPanelProps {
 	workflowId: string;
 	onClose: () => void;
+	onWalletConfirmed?: (address: string) => void;
 }
 
 const MIN_WIDTH = 400;
 
-export function ChatWorkflowPanel({ workflowId, onClose }: ChatWorkflowPanelProps) {
+export function ChatWorkflowPanel({ workflowId, onClose, onWalletConfirmed }: ChatWorkflowPanelProps) {
 	const { nodes, edges, onNodesChange, onEdgesChange, onConnect, initCanvas, setViewport, runModalOpen, confirmRun } = useEditorStore();
 	const [minimapVisible, setMinimapVisible] = useState(false);
 	const [maximized, setMaximized] = useState(false);
@@ -174,7 +175,14 @@ export function ChatWorkflowPanel({ workflowId, onClose }: ChatWorkflowPanelProp
 						open={runModalOpen}
 						onOpenChange={(o) => { if (!o) useEditorStore.setState({ runModalOpen: false }); }}
 						paidNodes={nodes.filter(n => n.data.type === 'agent' && !!n.data.action.payment?.recipient).map(n => n.data)}
-						onConfirm={(addr) => { void confirmRun(addr ?? undefined); }}
+						onConfirm={(addr) => {
+							if (onWalletConfirmed && addr) {
+								useEditorStore.setState({ runModalOpen: false });
+								onWalletConfirmed(addr);
+							} else {
+								void confirmRun(addr ?? undefined);
+							}
+						}}
 					/>
 				</div>
 			</div>

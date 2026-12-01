@@ -59,14 +59,11 @@ export function WorkflowCard({ id, onOpen }: { id: string; onOpen: (id: string) 
 				</div>
 			</div>
 
-			<div className="px-4 pt-3 pb-3 flex flex-col gap-2 border-t border-white/5">
+			<div className="px-4 pt-3 pb-3 flex items-center justify-between border-t border-white/5">
 				<p className="text-[15px] font-semibold text-white leading-tight">{workflow.name}</p>
-				<div className="flex items-center justify-between">
-					<div className="flex items-center gap-1.5">
-						<Boxes size={13} strokeWidth={1.5} className="text-white/60" />
-						<span className="text-[12px] text-white/60">{workflow.canvas?.nodes?.length ?? 0} nodes</span>
-					</div>
-					<span className="text-[11px] text-white/40 font-mono">{(workflow.runs ?? 0).toLocaleString()} runs</span>
+				<div className="flex items-center gap-1.5 shrink-0">
+					<Boxes size={13} strokeWidth={1.5} className="text-white/60" />
+					<span className="text-[12px] text-white/60">{workflow.canvas?.nodes?.length ?? 0} nodes</span>
 				</div>
 			</div>
 		</div>
