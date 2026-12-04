@@ -210,7 +210,7 @@ export default function AppSidebar() {
 
 
          {/* Nav */}
-         <nav className="flex-1 flex flex-col gap-0.5 overflow-hidden px-2 pt-1">
+         <nav className="flex-1 flex flex-col gap-0.5 overflow-hidden px-2 pt-1 min-h-0">
             {NAV.map(({ label, icon, to }) => (
                <NavItem key={to} label={label} icon={icon} to={to} active={
                   to === "/app"
@@ -221,8 +221,8 @@ export default function AppSidebar() {
 
             {/* Chat history — only visible when expanded */}
             {chats.length > 0 && (
-               <div className="max-h-0 opacity-0 pointer-events-none group-hover:max-h-52 group-hover:opacity-100 group-hover:pointer-events-auto overflow-hidden transition-all duration-200 flex flex-col gap-0.5">
-                  <div className="py-1.5 pl-3">
+               <div className="flex-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity duration-200 flex flex-col gap-0.5 overflow-y-auto min-h-0">
+                  <div className="py-1.5 pl-3 shrink-0">
                      <span className="text-[11px] font-semibold uppercase tracking-widest text-white/30 whitespace-nowrap">
                         Recent
                      </span>

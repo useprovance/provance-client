@@ -40,7 +40,7 @@ export function AddAgentModal() {
             label: action.name,
             endpoint: action.endpoint,
             x402: !!action.x402,
-            payment: action.payment ? {
+payment: action.payment ? {
                amount: action.payment.amount,
                token: action.payment.token,
                recipient: (action.payment as { recipient?: string }).recipient,

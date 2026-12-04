@@ -7,7 +7,7 @@ import {
 	type KeyboardEvent,
 	type MouseEvent,
 } from 'react';
-import { Plus, Send, Loader2 } from 'lucide-react';
+import { Plus, Send, Square } from 'lucide-react';
 
 interface ChatInputProps {
 	onSend: (text: string) => void;
@@ -16,6 +16,8 @@ interface ChatInputProps {
 	placeholder?: string;
 	/** Runs when the plus button is clicked */
 	onAddClick?: () => void;
+	/** Called when the user clicks the stop button while the AI is responding */
+	onStop?: () => void;
 }
 
 const LINE_HEIGHT = 24; // matches leading-6
@@ -75,6 +77,7 @@ export function ChatInput({
 	disabled = false,
 	placeholder = 'Message Provance...',
 	onAddClick,
+	onStop,
 }: ChatInputProps) {
 	const [input, setInput] = useState('');
 	const [multiline, setMultiline] = useState(false);
@@ -219,27 +222,36 @@ export function ChatInput({
 				<Plus size={18} strokeWidth={2} />
 			</button>
 
-			<button
-				type="button"
-				onClick={send}
-				disabled={!canSend}
-				aria-label={disabled ? 'Waiting for the response' : 'Send message'}
-				className={`col-start-3 ${
-					multiline ? 'row-start-2' : 'row-start-1'
-				} flex size-8 shrink-0 items-center justify-center rounded-full bg-white transition-[opacity,background-color] enabled:cursor-pointer enabled:hover:bg-white/90 disabled:cursor-not-allowed ${
-					!canSend && !disabled ? 'opacity-30' : ''
-				}`}
-			>
-				{disabled ? (
-					<Loader2 size={14} className="animate-spin text-[#141414]" />
-				) : (
+			{disabled ? (
+				<button
+					type="button"
+					onClick={onStop}
+					aria-label="Stop"
+					className={`col-start-3 ${
+						multiline ? 'row-start-2' : 'row-start-1'
+					} flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white transition-[opacity,background-color] hover:bg-white/90`}
+				>
+					<Square size={12} strokeWidth={0} fill="#141414" />
+				</button>
+			) : (
+				<button
+					type="button"
+					onClick={send}
+					disabled={!canSend}
+					aria-label="Send message"
+					className={`col-start-3 ${
+						multiline ? 'row-start-2' : 'row-start-1'
+					} flex size-8 shrink-0 items-center justify-center rounded-full bg-white transition-[opacity,background-color] enabled:cursor-pointer enabled:hover:bg-white/90 disabled:cursor-not-allowed ${
+						!canSend ? 'opacity-30' : ''
+					}`}
+				>
 					<Send
 						size={13}
 						strokeWidth={2.5}
 						className="translate-x-px text-[#141414]"
 					/>
-				)}
-			</button>
+				</button>
+			)}
 		</div>
 	);
 }

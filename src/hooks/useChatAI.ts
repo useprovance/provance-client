@@ -111,7 +111,7 @@ export function useChatAI({
 		}
 	};
 
-	const { messages, sendMessage, addToolOutput, status, setMessages } =
+	const { messages, sendMessage, addToolOutput, status, setMessages, stop } =
 		useChat<ProvanceMessage>({
 			id: chatId,
 			messages: (initialMessages ?? []) as ProvanceMessage[],
@@ -264,5 +264,5 @@ export function useChatAI({
 
 	messagesRef.current = messages;
 
-	return { messages, sendMessage, status, setMessages };
+	return { messages, sendMessage, status, setMessages, stop };
 }

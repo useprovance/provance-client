@@ -1,7 +1,14 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
-export function MarkdownMessage({ content }: { content: string }) {
+export function MarkdownMessage({ content, streaming = false }: { content: string; streaming?: boolean }) {
+	if (streaming) {
+		return (
+			<div className="py-0.5">
+				<p className="text-[16px] leading-relaxed text-white whitespace-pre-wrap">{content}</p>
+			</div>
+		);
+	}
 	return (
 		<div className="py-0.5">
 			<ReactMarkdown
@@ -64,3 +71,4 @@ export function MarkdownMessage({ content }: { content: string }) {
 		</div>
 	);
 }
+

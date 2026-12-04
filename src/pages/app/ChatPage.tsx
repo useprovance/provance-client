@@ -6,6 +6,7 @@ import {
 	Trash2,
 	X,
 	List,
+	Check,
 } from 'lucide-react';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { useChatAI, type ProvanceMessage } from '@/hooks/useChatAI';
@@ -66,7 +67,7 @@ export default function ChatPage() {
 		},
 	});
 
-	const { messages, sendMessage, status } = useChatAI({
+	const { messages, sendMessage, status, stop } = useChatAI({
 		chatId: chatId!,
 		initialMessages: savedMessages,
 		onWorkflowRun: (workflowId) => {
@@ -149,7 +150,7 @@ export default function ChatPage() {
 
 					{/* Input */}
 					<div className="shrink-0 px-4 pb-6 pt-2 max-w-2xl mx-auto w-full">
-						<ChatInput onSend={send} disabled={thinking} />
+						<ChatInput onSend={send} disabled={thinking} onStop={stop} />
 					</div>
 				</div>
 			</div>
@@ -217,6 +218,91 @@ export default function ChatPage() {
 	);
 }
 
+type ProvancePart = ProvanceMessage['parts'][number];
+type BackgroundStep = ProvancePart & { state: string };
+
+const TOOL_LABELS: Record<string, string> = {
+	'tool-search_agents': 'Searching agents',
+	'tool-get_agent': 'Looking up agent',
+	'tool-list_agents': 'Listing agents',
+	'tool-create_workflow': 'Creating workflow',
+	'tool-add_node': 'Adding step',
+	'tool-connect_nodes': 'Connecting steps',
+	'tool-disconnect_nodes': 'Disconnecting steps',
+	'tool-configure_node': 'Configuring step',
+	'tool-remove_node': 'Removing step',
+	'tool-validate_workflow': 'Checking workflow',
+	'tool-get_workflow': 'Loading workflow',
+	'tool-list_workflows': 'Listing workflows',
+	'tool-get_last_run': 'Getting run results',
+	'tool-get_credential': 'Checking credentials',
+	'tool-save_credential': 'Saving credential',
+};
+
+function toolLabel(type: string) {
+	return TOOL_LABELS[type] ?? type.replace('tool-', '').replace(/_/g, ' ');
+}
+
+function isBackgroundStep(p: ProvancePart): p is BackgroundStep {
+	if (!p.type.startsWith('tool-') || p.type === 'tool-run_workflow') return false;
+	if ('input' in p) {
+		const inp = p.input as Record<string, unknown> | undefined;
+		if (p.type === 'tool-list_agents' && inp?.show) return false;
+		if (p.type === 'tool-list_workflows' && inp?.show) return false;
+		if (p.type === 'tool-show_workflow' && inp?.workflowId) return false;
+		if (p.type === 'tool-get_agent' && inp?.show) return false;
+	}
+	return true;
+}
+
+function ToolStepsGroup({
+	parts,
+}: {
+	parts: BackgroundStep[];
+}) {
+	const [expanded, setExpanded] = useState(false);
+	const allDone = parts.every(p => p.state === 'output-available');
+
+	if (!allDone) {
+		const active = [...parts].reverse().find(p => p.state !== 'output-available') ?? parts[parts.length - 1];
+		return (
+			<span
+				className="text-[13px] animate-shimmer bg-[linear-gradient(90deg,rgba(255,255,255,0.2)_0%,rgba(255,255,255,0.65)_50%,rgba(255,255,255,0.2)_100%)] bg-[length:200%_auto] bg-clip-text text-transparent"
+			>
+				{toolLabel(active.type)}
+			</span>
+		);
+	}
+
+	const summary = toolLabel(parts[parts.length - 1].type);
+
+	return (
+		<div className="flex flex-col gap-1.5">
+			<button
+				onClick={() => setExpanded(v => !v)}
+				className="flex items-center gap-1.5 text-[13px] text-white/35 hover:text-white/50 transition-colors cursor-pointer w-fit"
+			>
+				<span>{summary}</span>
+				<ChevronDown
+					size={12}
+					strokeWidth={2}
+					className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+				/>
+			</button>
+			{expanded && (
+				<div className="border border-white/8 rounded-lg px-3 py-2.5 flex flex-col gap-2">
+					{parts.map((p, i) => (
+						<div key={i} className="flex items-center gap-2 text-[13px] text-white/30">
+							<Check size={11} strokeWidth={2.5} className="text-white/25 shrink-0" />
+							<span>{toolLabel(p.type)}</span>
+						</div>
+					))}
+				</div>
+			)}
+		</div>
+	);
+}
+
 function MessageList({
 	messages,
 	thinking,
@@ -245,11 +331,19 @@ function MessageList({
 				);
 				if (!hasContent) return null;
 
+				const isStreamingMsg = thinking && msg.id === messages[messages.length - 1]?.id;
+				const bgSteps = msg.parts.filter(isBackgroundStep);
+				const bgStepSet = new Set<ProvancePart>(bgSteps);
+
 				return (
 					<div key={msg.id} className="flex flex-col gap-3 w-full">
 						<div className="max-w-[96%] flex flex-col gap-3">
+							{bgSteps.length > 0 && (
+								<ToolStepsGroup parts={bgSteps} />
+							)}
 							{msg.parts.map((p, i) => {
-								if (p.type === 'text' && p.text) return <MarkdownMessage key={i} content={p.text} />;
+								if (bgStepSet.has(p)) return null;
+								if (p.type === 'text' && p.text) return <MarkdownMessage key={i} content={p.text} streaming={isStreamingMsg} />;
 								if (p.type === 'tool-list_agents' && p.input?.show) return <AgentListCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} />;
 								if (p.type === 'tool-list_workflows' && p.input?.show) return <WorkflowListCard key={i} state={p.state} output={p.state === 'output-available' ? p.output : undefined} onOpen={onOpenWorkflow} />;
 								if (p.type === 'tool-show_workflow' && p.input?.workflowId) return <GetWorkflowCard key={i} workflowId={p.input.workflowId} onOpen={onOpenWorkflow} />;
@@ -266,11 +360,18 @@ function MessageList({
 					</div>
 				);
 			})}
-			{thinking && (
-				<div className="flex justify-start">
-					<span className="text-[13px] text-white/40 animate-pulse">Thinking...</span>
-				</div>
-			)}
+			{thinking && (() => {
+				const last = messages[messages.length - 1];
+				const hasActiveSteps = last?.role === 'assistant' && last.parts.some(p => isBackgroundStep(p) && p.state !== 'output-available');
+				if (hasActiveSteps) return null;
+				return (
+					<div className="flex justify-start">
+						<span className="text-[13px] animate-shimmer bg-[linear-gradient(90deg,rgba(255,255,255,0.2)_0%,rgba(255,255,255,0.65)_50%,rgba(255,255,255,0.2)_100%)] bg-[length:200%_auto] bg-clip-text text-transparent">
+							Thinking...
+						</span>
+					</div>
+				);
+			})()}
 		</div>
 	);
 }

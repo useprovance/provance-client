@@ -330,6 +330,7 @@ export function EditorBottomPanel() {
          open={runModalOpen}
          onOpenChange={(o) => { if (!o) useEditorStore.setState({ runModalOpen: false }); }}
          paidNodes={paidNodes}
+
          onConfirm={(addr) => { void confirmRun(addr ?? undefined); }}
       />
       <div

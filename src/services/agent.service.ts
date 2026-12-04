@@ -30,7 +30,7 @@ export interface ProvanceAction {
    endpoint: string;
    method: "POST" | "GET";
    x402?: boolean;
-   payment?: {
+payment?: {
       amount: number;
       chainId: number;
       token: string;

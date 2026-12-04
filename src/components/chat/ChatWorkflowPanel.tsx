@@ -175,7 +175,7 @@ export function ChatWorkflowPanel({ workflowId, onClose, onWalletConfirmed }: Ch
 						open={runModalOpen}
 						onOpenChange={(o) => { if (!o) useEditorStore.setState({ runModalOpen: false }); }}
 						paidNodes={nodes.filter(n => n.data.type === 'agent' && !!n.data.action.payment?.recipient).map(n => n.data)}
-						onConfirm={(addr) => {
+onConfirm={(addr) => {
 							if (onWalletConfirmed && addr) {
 								useEditorStore.setState({ runModalOpen: false });
 								onWalletConfirmed(addr);

@@ -49,7 +49,13 @@
 
 @variant radio-indicator (& [data-slot='radio-group-indicator'] svg);
 
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
 @theme inline {
+	--animate-shimmer: shimmer 1.6s linear infinite;
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);

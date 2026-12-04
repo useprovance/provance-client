@@ -90,7 +90,8 @@ export function WorkflowRunModal({
 			}
 			const current = await stellarService.getAllowance(addr);
 			setAllowance(current);
-			setStep(current >= estimatedCost ? 'done' : 'approve');
+			const nextAfterPick = current >= estimatedCost ? 'done' : 'approve';
+			setStep(nextAfterPick);
 		} catch {
 			setError('Could not check wallet. Try again.');
 		} finally {
@@ -115,7 +116,8 @@ export function WorkflowRunModal({
 			// Now check allowance
 			const current = await stellarService.getAllowance(selected.address);
 			setAllowance(current);
-			setStep(current >= estimatedCost ? 'done' : 'approve');
+			const nextAfterTrustline = current >= estimatedCost ? 'done' : 'approve';
+			setStep(nextAfterTrustline);
 		} catch (err) {
 			setError(
 				err instanceof Error
