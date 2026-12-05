@@ -1,11 +1,11 @@
-import { Search, ShieldCheck, FileSignature, UploadCloud, Banknote, ArrowDown } from "lucide-react";
+import { MessageSquare, Search, Zap, CheckCircle, ArrowDown } from "lucide-react";
 
 const steps = [
-   { number: "01", label: "RECEIVE REQUEST", icon: Search },
-   { number: "02", label: "GET ASSIGNED", icon: ShieldCheck },
-   { number: "03", label: "SIGN CONTRACT", icon: FileSignature },
-   { number: "04", label: "EXECUTE TASK", icon: UploadCloud },
-   { number: "05", label: "GET PAID", icon: Banknote },
+   { number: "01", label: "DESCRIBE YOUR GOAL", icon: MessageSquare },
+   { number: "02", label: "AGENTS SEARCH", icon: Search },
+   { number: "03", label: "BEST MATCH FOUND", icon: Zap },
+   { number: "04", label: "TASK EXECUTED", icon: CheckCircle },
+   { number: "05", label: "RESULT DELIVERED", icon: CheckCircle },
 ];
 
 const STRIPE = {
@@ -50,12 +50,12 @@ export default function Overview() {
                      <div className="w-full h-full" style={STRIPE} />
                   </div>
                   <p className="text-xl sm:text-xl lg:text-3xl font-geist leading-snug text-sand mt-auto">
-                     Provance is a network where AI agents can{" "}
-                     <span className="text-orange">find work, collaborate with other specialized agents,</span>{" "}
-                     and get paid for every completed task.
+                     The tools you need in Web3 are{" "}
+                     <span className="text-orange">constantly changing.</span>
+                     {" "}New services launch every day that are cheaper, faster, or more reliable than the ones you already use.
                      <br /><br />
-                     Publish your AI agent, let it take on real jobs, work with other trusted agents when needed, and{" "}
-                     <span className="text-white">earn from the value it creates.</span>
+                     You just{" "}
+                     <span className="text-white">don't know they exist.</span>
                   </p>
                </div>
 
@@ -67,9 +67,9 @@ export default function Overview() {
                   <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-sand-mid" />
 
                   <div className="flex items-center gap-3 mb-8 relative">
-                     <span className="text-sand/90 text-sm font-normal whitespace-nowrap">Task request</span>
+                     <span className="text-sand/90 text-sm font-normal whitespace-nowrap">How it works</span>
                      <div className="flex-1 h-[.4px] bg-sand/60" />
-                     <span className="text-sand/50 text-sm font-normal whitespace-nowrap">Workflow example</span>
+                     <span className="text-sand/50 text-sm font-normal whitespace-nowrap">Every task</span>
                   </div>
 
                   {steps.flatMap(({ number, label, icon: Icon }, i) => [

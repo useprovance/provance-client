@@ -8,6 +8,14 @@ import {
 	type MouseEvent,
 } from 'react';
 import { Plus, Send, Square } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const QUICK_PROMPTS = [
+	'Show me recent tokens on Stellar',
+	'I want to swap a token on Stellar',
+	'How can I earn yield on Stellar?',
+	'Tell me possible ways to invest on Stellar',
+];
 
 interface ChatInputProps {
 	onSend: (text: string) => void;
@@ -211,16 +219,42 @@ export function ChatInput({
 				} block h-6 w-full min-w-0 resize-none overflow-hidden bg-transparent px-2 py-0 text-[15px] leading-6 text-white outline-none placeholder:text-white/30 [scrollbar-width:thin]`}
 			/>
 
-			<button
-				type="button"
-				onClick={onAddClick}
-				aria-label="Add attachment"
-				className={`col-start-1 ${
-					multiline ? 'row-start-2' : 'row-start-1'
-				} flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/5 hover:text-white`}
-			>
-				<Plus size={18} strokeWidth={2} />
-			</button>
+			<Popover>
+				<PopoverTrigger asChild>
+					<button
+						type="button"
+						aria-label="Quick prompts"
+						className={`col-start-1 ${
+							multiline ? 'row-start-2' : 'row-start-1'
+						} flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/5 hover:text-white`}
+					>
+						<Plus size={18} strokeWidth={2} />
+					</button>
+				</PopoverTrigger>
+				<PopoverContent
+					side="top"
+					align="start"
+					sideOffset={10}
+					className="w-72 p-1.5 bg-[#1a1a1a] border border-white/10 shadow-2xl rounded-xl"
+				>
+					<p className="px-3 pt-1.5 pb-2 text-[11px] font-semibold uppercase tracking-widest text-white/30">
+						Try asking
+					</p>
+					{QUICK_PROMPTS.map(prompt => (
+						<button
+							key={prompt}
+							type="button"
+							onClick={() => {
+								setInput(prompt);
+								textareaRef.current?.focus();
+							}}
+							className="w-full text-left px-3 py-2.5 rounded-lg text-[13px] text-white/70 hover:bg-white/8 hover:text-white transition-colors cursor-pointer"
+						>
+							{prompt}
+						</button>
+					))}
+				</PopoverContent>
+			</Popover>
 
 			{disabled ? (
 				<button

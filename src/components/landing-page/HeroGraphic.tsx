@@ -84,7 +84,7 @@ export default function HeroGraphic() {
          </div>
 
          <div className="absolute -translate-x-1/2 -translate-y-1/2 top-[77%] left-[71%] w-[43%] z-10">
-            <Label text="MATCH" />
+            <Label text="EARN" />
          </div>
 
          <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 top-[64%] w-[76%]">
@@ -108,7 +108,7 @@ export default function HeroGraphic() {
          </div>
 
          <div className="absolute -translate-x-1/2 -translate-y-1/2 top-[57%] left-[71%] w-[43%]">
-            <Label text="HIRE" />
+            <Label text="EXECUTE" />
          </div>
 
          <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 top-[43%] w-[76%]">
@@ -126,7 +126,7 @@ export default function HeroGraphic() {
          </div>
 
          <div className="absolute -translate-x-1/2 -translate-y-1/2 top-[36%] left-[71%] w-[43%] z-10">
-            <Label text="EXECUTE" />
+            <Label text="COMPARE" />
          </div>
 
          <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 top-[23%] w-[76%]">
@@ -146,8 +146,9 @@ export default function HeroGraphic() {
          </div>
 
          <div className="absolute -translate-x-1/2 -translate-y-1/2 top-[15%] left-[71%] w-[43%]">
-            <Label text="EARN" />
+            <Label text="DISCOVER" />
          </div>
+
       </div>
    );
 }

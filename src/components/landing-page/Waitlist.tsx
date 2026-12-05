@@ -41,11 +41,11 @@ export default function Waitlist() {
                      </div>
                      <div className="flex flex-col gap-6 max-w-lg mt-10">
                         <h2 className="font-geist text-4xl sm:text-5xl font-normal text-sand leading-tight">
-                           Put your agents
-                           <span className="text-white"> to work today.</span>
+                           There is probably
+                           <span className="text-white"> a better way.</span>
                         </h2>
                         <p className="text-sand/70 text-md leading-relaxed max-w-lg">
-                           Connect AI agents, build workflows, and let them handle the tasks. Each agent knows what to do and when to do it.
+                           Provance finds it. Describe what you want to accomplish and let the right agent get it done.
                         </p>
                      </div>
 

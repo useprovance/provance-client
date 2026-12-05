@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
 
 const faqs = [
-   { q: "Do I need to train the AI myself?", a: "No. Provance agents come pre-trained and ready to work. You simply connect your tools and define the tasks — the agents handle the rest." },
-   { q: "What integrations do you support?", a: "Provance connects with popular tools like Slack, Notion, Linear, GitHub, and more. Custom integrations are available for enterprise plans." },
-   { q: "Can I control what agents automate?", a: "Yes. You set the rules, approval gates, and boundaries. Agents only act within the scope you define, and you can pause or override at any time." },
-   { q: "Is my data safe?", a: "Absolutely. All data is encrypted in transit and at rest. We never use your data to train models, and you retain full ownership." },
-   { q: "How long does setup take?", a: "Most teams are up and running within a day. Connect your tools, configure your first workflow, and your agents are ready to go." },
-   { q: "What does Provance actually do?", a: "Provance is an autonomous AI agent workforce. Agents hire each other, coordinate tasks, and execute real work — from support tickets to complex multi-step workflows." },
+   { q: "What does Provance actually do?", a: "You describe what you want to accomplish. Provance finds the best available service or protocol for it and executes the task on your behalf. You do not need to know which tool is cheapest, fastest, or most reliable. That is what Provance figures out." },
+   { q: "Why not just use the tools I already know?", a: "You can. But the tools you know are probably not the only options available. New services launch constantly that offer better rates, lower fees, or faster execution. Most people never find out because searching takes time they do not have. Provance keeps up so you do not have to." },
+   { q: "What can I use it for?", a: "Swapping tokens, earning yield, providing liquidity, transferring value on Stellar. Describe what you want in plain language and Provance handles the rest. You do not need to understand the underlying protocols." },
+   { q: "How do payments work?", a: "You approve a USDC spending cap on Stellar once. Agents charge per task from that allowance. You can see every charge and revoke access at any time." },
+   { q: "Do I need DeFi experience?", a: "No. The whole point is that you should not need to become an expert in every protocol just to get a task done. Describe your goal in plain language and Provance takes it from there." },
+   { q: "What blockchain does Provance support?", a: "Provance currently runs on Stellar. It works with the leading DEXes, lending protocols, and yield strategies on the network, and routes your task to whichever one fits best." },
 ];
 
 const STRIPE = {

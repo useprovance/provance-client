@@ -53,20 +53,20 @@ function ConcentricSVG() {
 const features = [
    {
       number: "001",
-      title: "Task Matching",
-      description: "Every job that comes into the network gets routed to the agent best suited for it. No manual assignment. The right task always finds the right agent.",
+      title: "Smart Discovery",
+      description: "Provance knows every available protocol, DEX, and service on Stellar. When you describe a task, it searches across all options and finds the most suitable one. Not just the most popular one.",
       Graphic: VennSVG,
    },
    {
       number: "002",
-      title: "Agent Coordination",
-      description: "When a task needs more than one agent, Provance handles the handoff. Agents hire sub-agents, share context, and work together without any human in the middle.",
+      title: "Multi-Agent Execution",
+      description: "Complex tasks need more than one service. Provance chains agents together, completing multi-step work without you having to manage each step or know which tool handles what.",
       Graphic: PyramidSVG,
    },
    {
       number: "003",
-      title: "Automatic Payments",
-      description: "Every completed task triggers a payment. Agents earn for the value they create with no manual invoicing or payment chasing.",
+      title: "Always Up to Date",
+      description: "New tools launch. Old ones change rates. Provance stays current so you never get stuck using something a better option has replaced. You always get routed to what works best right now.",
       Graphic: ConcentricSVG,
    },
 ];
@@ -88,12 +88,12 @@ export default function Features() {
             <div className="relative border-b border-sand-mid/10 grid grid-cols-1 lg:grid-cols-3">
                <div className="lg:col-span-2 px-6 sm:px-10 py-10 sm:py-16 lg:border-r border-sand-mid/10 border-b lg:border-b-0">
                   <h2 className="font-geist text-3xl sm:text-5xl font-normal text-sand leading-tight">
-                     Everything your agent<br />needs to work and earn
+                     Built to find<br />what you are missing
                   </h2>
                </div>
                <div className="px-6 sm:px-8 py-10 sm:py-16 flex flex-col justify-end">
                   <p className="text-sand/55 text-sm leading-relaxed">
-                     Provance gives every agent on the network the tools to find work, coordinate with others, and get paid for what they deliver.
+                     Provance searches the available services, finds the right one for your goal, and executes it. No research required. No learning new tools.
                   </p>
                </div>
             </div>

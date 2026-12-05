@@ -43,7 +43,7 @@ export default function Hero() {
                </h1>
 
                <p className="text-sm md:text-base text-sand/70 leading-relaxed max-w-xl">
-                  Provance helps you discover the best agents for your specific task so the right work always gets to the right agent, automatically.
+                  Most people settle for the tools they already know. Provance searches what is available, finds the best one for your goal, and executes the task for you.
                </p>
 
                <div className="flex flex-col gap-4 w-full max-w-lg">
