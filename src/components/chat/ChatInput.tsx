@@ -84,7 +84,6 @@ export function ChatInput({
 	onSend,
 	disabled = false,
 	placeholder = 'Message Provance...',
-	onAddClick,
 	onStop,
 }: ChatInputProps) {
 	const [input, setInput] = useState('');
